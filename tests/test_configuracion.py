@@ -1,0 +1,26 @@
+"""Variables de entorno SMTP: la contraseña nunca aparece en el repr."""
+
+import pytest
+
+from src.infrastructure.config.settings import Settings
+
+
+def test_contrasena_smtp_no_aparece_en_repr(monkeypatch):
+    monkeypatch.setenv("SMTP_PASSWORD", "secreto-falso-123")
+    settings = Settings.desde_entorno()
+    assert settings.smtp_password == "secreto-falso-123"
+    assert "secreto-falso-123" not in repr(settings)
+
+
+def test_puerto_smtp_invalido_impide_arrancar(monkeypatch):
+    monkeypatch.setenv("SMTP_PORT", "no-es-puerto")
+    with pytest.raises(ValueError, match="SMTP_PORT"):
+        Settings.desde_entorno()
+
+
+def test_smtp_sin_variables_queda_sin_configurar(monkeypatch):
+    for variable in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "SMTP_TO"):
+        monkeypatch.delenv(variable, raising=False)
+    settings = Settings.desde_entorno()
+    assert settings.smtp_host is None
+    assert settings.smtp_port == 587

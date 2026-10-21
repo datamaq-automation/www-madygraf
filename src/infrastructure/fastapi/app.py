@@ -5,13 +5,22 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
+from src.adapters.correo_smtp import SmtpCorreo
 from src.application.catalogo import Catalogo
+from src.application.formularios import ServicioFormularios
+from src.application.limite import LimitadorPorIP
+from src.domain.formularios import PuertoCorreo
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.fastapi.cabeceras import CabecerasSeguridad
+from src.infrastructure.fastapi.formularios import registrar_formularios
 from src.infrastructure.fastapi.rutas import registrar_rutas
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    correo: PuertoCorreo | None = None,
+    limitador: LimitadorPorIP | None = None,
+) -> FastAPI:
     settings = settings or Settings.desde_entorno()
 
     # Validación al arrancar: si algo no cumple el modelo, la excepción corta el arranque.
@@ -32,6 +41,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         StaticFiles(directory=str(settings.directorio_estaticos)),
         name="static",
     )
+    servicio = ServicioFormularios(
+        correo or SmtpCorreo.desde_settings(settings),
+        limitador or LimitadorPorIP(),
+    )
+    # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
+    registrar_formularios(app, servicio, plantillas, catalogo)
     registrar_rutas(app, catalogo, plantillas, settings.base_url)
     app.add_middleware(CabecerasSeguridad)
     return app

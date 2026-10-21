@@ -14,7 +14,19 @@ PATRON_RUTA = r"^/([^/\\\s][^\s\\]*)?$"  # no empieza con // ni contiene \
 
 # Slugs que chocan con rutas fijas de la app o con las reglas de bloqueo.
 SLUGS_RESERVADOS = frozenset(
-    {"notas", "static", "health", "sitemap", "prize", "wp-admin", "wp-login", "xmlrpc"}
+    {
+        "notas",
+        "static",
+        "health",
+        "sitemap",
+        "prize",
+        "wp-admin",
+        "wp-login",
+        "xmlrpc",
+        "contacto",
+        "cotizacion",
+        "emergencia",
+    }
 )
 
 

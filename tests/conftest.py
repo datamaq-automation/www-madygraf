@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from src.application.limite import LimitadorPorIP
+from src.domain.formularios import ErrorEnvioCorreo
 from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
@@ -29,3 +31,26 @@ def settings() -> Settings:
 @pytest.fixture
 def cliente(settings: Settings) -> TestClient:
     return TestClient(create_app(settings))
+
+
+class CorreoFalso:
+    """Puerto de correo de test: guarda lo que se enviaría, sin SMTP."""
+
+    def __init__(self, fallar: bool = False) -> None:
+        self.fallar = fallar
+        self.enviados: list[dict] = []
+
+    def enviar(self, asunto: str, cuerpo: str, responder_a: str | None) -> None:
+        if self.fallar:
+            raise ErrorEnvioCorreo("simulado")
+        self.enviados.append({"asunto": asunto, "cuerpo": cuerpo, "responder_a": responder_a})
+
+
+@pytest.fixture
+def correo() -> CorreoFalso:
+    return CorreoFalso()
+
+
+@pytest.fixture
+def cliente_formularios(settings: Settings, correo: CorreoFalso) -> TestClient:
+    return TestClient(create_app(settings, correo=correo, limitador=LimitadorPorIP()))

@@ -1,0 +1,34 @@
+{% extends "layouts/base.html" %}
+{% block titulo %}{{ definicion.titulo }} · Madygraf{% endblock %}
+{% block contenido %}
+<h1>{{ definicion.titulo }}</h1>
+{% if estado == "enviado" %}
+  <p class="aviso ok" role="status">{{ mensaje_estado }}</p>
+{% else %}
+  <p>{{ definicion.intro }}</p>
+  {% if mensaje_estado %}
+    <p class="aviso" role="alert">{{ mensaje_estado }}</p>
+  {% endif %}
+  <form method="post" action="{{ definicion.ruta }}" class="formulario">
+    <div class="trampa" hidden>
+      <label>No completar este campo
+        <input type="text" name="url_sitio" value="" tabindex="-1" autocomplete="off">
+      </label>
+    </div>
+    {% for campo in definicion.campos %}
+    <div class="campo">
+      <label for="{{ campo.nombre }}">{{ campo.etiqueta }}{% if campo.obligatorio %} *{% endif %}</label>
+      {% if campo.tipo == "textarea" %}
+        <textarea id="{{ campo.nombre }}" name="{{ campo.nombre }}" maxlength="{{ campo.maximo }}" rows="5"{% if campo.obligatorio %} required{% endif %}>{{ valores.get(campo.nombre, "") }}</textarea>
+      {% else %}
+        <input id="{{ campo.nombre }}" name="{{ campo.nombre }}" type="{{ campo.tipo }}" maxlength="{{ campo.maximo }}" value="{{ valores.get(campo.nombre, '') }}"{% if campo.obligatorio %} required{% endif %}>
+      {% endif %}
+      {% if errores.get(campo.nombre) %}
+        <p class="error">{{ errores.get(campo.nombre) }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit">Enviar</button>
+  </form>
+{% endif %}
+{% endblock %}

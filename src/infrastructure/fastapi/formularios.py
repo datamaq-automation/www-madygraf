@@ -1,0 +1,149 @@
+"""Rutas de los formularios públicos: contacto, cotización y emergencia.
+
+Flujo POST: campo trampa (200, sin enviar) → validación Pydantic (422) → límite por IP
+(429) → envío (303 a la misma página con `?enviado=1`, o 503 si el correo falla).
+Las respuestas de formulario no se cachean.
+"""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import Response
+from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
+
+from src.application.catalogo import Catalogo
+from src.application.formularios import Resultado, ServicioFormularios
+from src.domain.formularios import DEFINICIONES, DefinicionFormulario
+
+TAMANO_MAXIMO_CUERPO = 16_384
+CABECERAS_SIN_CACHE = {"Cache-Control": "no-store"}
+
+MENSAJES = {
+    "enviado": "Recibimos tu mensaje. Gracias.",
+    "limite": "Recibimos muchos envíos desde tu conexión. Probá de nuevo más tarde.",
+    "fallo": "No pudimos enviar tu mensaje en este momento. Probá de nuevo más tarde.",
+}
+MENSAJE_CAMPO = "Revisá este campo."
+
+
+def _render(
+    plantillas: Jinja2Templates,
+    request: Request,
+    catalogo: Catalogo,
+    definicion: DefinicionFormulario,
+    *,
+    estado: str | None = None,
+    valores: dict[str, str] | None = None,
+    errores: dict[str, str] | None = None,
+    status: int = 200,
+) -> Response:
+    return plantillas.TemplateResponse(
+        request,
+        "formularios/formulario.html",
+        {
+            "definicion": definicion,
+            "menu": catalogo.paginas_en_menu(),
+            "estado": estado,
+            "mensaje_estado": MENSAJES.get(estado or ""),
+            "valores": valores or {},
+            "errores": errores or {},
+        },
+        status_code=status,
+        headers=CABECERAS_SIN_CACHE,
+    )
+
+
+def _registrar(
+    app: FastAPI,
+    definicion: DefinicionFormulario,
+    servicio: ServicioFormularios,
+    plantillas: Jinja2Templates,
+    catalogo: Catalogo,
+) -> None:
+    async def mostrar(request: Request) -> Response:
+        enviado = request.query_params.get("enviado") == "1"
+        return _render(
+            plantillas,
+            request,
+            catalogo,
+            definicion,
+            estado="enviado" if enviado else None,
+        )
+
+    async def recibir(request: Request) -> Response:
+        try:
+            declarado = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            return Response(status_code=400)
+        if declarado > TAMANO_MAXIMO_CUERPO:
+            return Response(status_code=413)
+
+        formulario = await request.form()
+        valores = {k: v for k, v in formulario.multi_items() if isinstance(v, str)}
+
+        # Campo trampa: si un bot lo completa, respondemos como si hubiera salido bien.
+        if valores.get("url_sitio", "").strip():
+            return _render(plantillas, request, catalogo, definicion, estado="enviado")
+
+        entrada = {c.nombre: valores.get(c.nombre, "") for c in definicion.campos}
+        try:
+            datos = definicion.modelo.model_validate(entrada)
+        except ValidationError as error:
+            errores = {
+                str(e["loc"][0]): MENSAJE_CAMPO for e in error.errors() if e["loc"]
+            }
+            return _render(
+                plantillas,
+                request,
+                catalogo,
+                definicion,
+                valores=valores,
+                errores=errores,
+                status=422,
+            )
+
+        ip = request.client.host if request.client else "desconocida"
+        resultado = servicio.enviar(definicion, datos, ip)
+        if resultado is Resultado.ENVIADO:
+            return Response(
+                status_code=303,
+                headers={
+                    "Location": f"{definicion.ruta}?enviado=1",
+                    **CABECERAS_SIN_CACHE,
+                },
+            )
+        if resultado is Resultado.LIMITE:
+            return _render(
+                plantillas,
+                request,
+                catalogo,
+                definicion,
+                estado="limite",
+                valores=valores,
+                status=429,
+            )
+        return _render(
+            plantillas,
+            request,
+            catalogo,
+            definicion,
+            estado="fallo",
+            valores=valores,
+            status=503,
+        )
+
+    app.add_api_route(
+        definicion.ruta, mostrar, methods=["GET"], include_in_schema=False
+    )
+    app.add_api_route(
+        definicion.ruta, recibir, methods=["POST"], include_in_schema=False
+    )
+
+
+def registrar_formularios(
+    app: FastAPI,
+    servicio: ServicioFormularios,
+    plantillas: Jinja2Templates,
+    catalogo: Catalogo,
+) -> None:
+    for definicion in DEFINICIONES:
+        _registrar(app, definicion, servicio, plantillas, catalogo)

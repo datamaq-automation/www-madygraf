@@ -18,3 +18,11 @@ a { color: var(--acento); }
 .pie { max-width: 46rem; margin: 3rem auto 1rem; padding: 0 1rem; font-size: 0.9rem; }
 .notas { list-style: none; padding: 0; }
 .notas li { margin-bottom: 1.25rem; }
+.formulario .campo { margin-bottom: 1rem; }
+.formulario label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.formulario input, .formulario textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--acento); border-radius: 4px; }
+.formulario button { padding: 0.6rem 1.4rem; font: inherit; color: var(--fondo); background: var(--acento); border: 0; border-radius: 4px; cursor: pointer; }
+.formulario .error { color: #a12a2a; margin: 0.25rem 0 0; }
+.trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.aviso { padding: 0.75rem 1rem; border-left: 4px solid var(--acento); }
+.aviso.ok { border-left-color: var(--acento); }

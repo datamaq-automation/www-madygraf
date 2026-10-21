@@ -2,11 +2,18 @@
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[3]
 PATRON_BASE_URL = re.compile(r"^https?://[^\s/]+$")
+
+
+def _puerto_smtp() -> int:
+    crudo = os.environ.get("SMTP_PORT", "587")
+    if not crudo.isdigit() or not 1 <= int(crudo) <= 65535:
+        raise ValueError("SMTP_PORT debe ser un puerto válido")
+    return int(crudo)
 
 
 @dataclass(frozen=True)
@@ -16,6 +23,13 @@ class Settings:
     directorio_plantillas: Path
     directorio_estaticos: Path
     base_url: str
+    # SMTP: si faltan estas variables, los formularios responden 503 y no envían nada.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = field(default=None, repr=False)
+    smtp_from: str | None = None
+    smtp_to: str | None = None
 
     @classmethod
     def desde_entorno(cls) -> "Settings":
@@ -32,4 +46,10 @@ class Settings:
             directorio_plantillas=RAIZ / "templates",
             directorio_estaticos=RAIZ / "static",
             base_url=base_url,
+            smtp_host=os.environ.get("SMTP_HOST") or None,
+            smtp_port=_puerto_smtp(),
+            smtp_user=os.environ.get("SMTP_USER") or None,
+            smtp_password=os.environ.get("SMTP_PASSWORD") or None,
+            smtp_from=os.environ.get("SMTP_FROM") or None,
+            smtp_to=os.environ.get("SMTP_TO") or None,
         )
