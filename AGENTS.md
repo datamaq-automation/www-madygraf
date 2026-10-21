@@ -23,3 +23,4 @@ Reglas propias:
 - No se hace `git push` ni se crean remotos desde la sesión de desarrollo.
 - No se commitea `legacy/` (material crudo del sitio viejo), `.env` ni credenciales.
 - Tests: `./venv/bin/python -m pytest` desde la raíz del subrepo.
+- CI local: `./scripts/ci.sh` corre ruff (si está configurado) y pytest; sale con 0 solo si todo pasa.
