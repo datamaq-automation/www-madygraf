@@ -1,12 +1,81 @@
-"""La configuración por defecto (data/) arranca y sirve la portada."""
+"""Contenido real de data/ (migrado del sitio viejo). Las reglas del dueño quedan fijadas acá.
 
+Estos tests leen data/, no tests/fixtures: el contenido real no entra en fixtures.
+"""
+
+
+import re
+
+import pytest
 from fastapi.testclient import TestClient
 
-from src.infrastructure.config.settings import Settings
+from src.adapters.repositorio_yaml import cargar_contenido
+from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
+PAGINAS_EXCLUIDAS = ["politica-privacidad", "clientes", "hacete-socio", "talleres", "support-madygraf"]
+MARCAS_PROHIBIDAS = re.compile(
+    r"<|>|https?://|www\.|display\s*:|casino|apuest|jetsetspin|jotform|paypal|mpago|"
+    r"facebook|vimeo|javascript:|data:",
+    re.IGNORECASE,
+)
 
-def test_data_por_defecto_arranca_y_sirve_inicio():
-    cliente = TestClient(create_app(Settings.desde_entorno()))
-    assert cliente.get("/").status_code == 200
-    assert cliente.get("/prize/x").status_code == 410
+
+@pytest.fixture(scope="module")
+def cliente_real():
+    return TestClient(create_app(Settings.desde_entorno()))
+
+
+@pytest.fixture(scope="module")
+def contenido_real():
+    return cargar_contenido(RAIZ / "data" / "content")
+
+
+def test_data_por_defecto_arranca_y_sirve_inicio(cliente_real):
+    assert cliente_real.get("/").status_code == 200
+    assert cliente_real.get("/prize/x").status_code == 410
+
+
+@pytest.mark.parametrize("slug", PAGINAS_EXCLUIDAS)
+def test_paginas_pendientes_o_spam_no_se_publican(cliente_real, slug):
+    assert cliente_real.get(f"/{slug}/", follow_redirects=False).status_code == 404
+
+
+def test_paginas_excluidas_no_estan_en_menu_ni_sitemap(cliente_real, contenido_real):
+    slugs = {p.slug for p in contenido_real.paginas}
+    assert not slugs & set(PAGINAS_EXCLUIDAS)
+    sitemap = cliente_real.get("/sitemap.xml").text
+    for slug in PAGINAS_EXCLUIDAS:
+        assert f"/{slug}/" not in sitemap
+    menu = cliente_real.get("/").text
+    for slug in PAGINAS_EXCLUIDAS:
+        assert f'href="/{slug}/"' not in menu
+
+
+def test_menu_tiene_los_seis_items_publicados_del_sitio_viejo(contenido_real):
+    en_menu = sorted((p.orden, p.slug) for p in contenido_real.paginas if p.en_menu)
+    assert [slug for _, slug in en_menu] == [
+        "quienes-somos", "trayectoria", "preimpresion", "tecnologia", "novedades", "contactenos",
+    ]
+
+
+def test_ningun_texto_publicado_trae_marcas_de_spam_o_html(contenido_real):
+    textos = [p.cuerpo for p in contenido_real.paginas] + [n.cuerpo for n in contenido_real.notas]
+    for texto in textos:
+        assert not MARCAS_PROHIBIDAS.search(texto), MARCAS_PROHIBIDAS.search(texto)
+
+
+def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
+    textos = [p.cuerpo for p in contenido_real.paginas] + [n.cuerpo for n in contenido_real.notas]
+    destinos = {m for t in textos for m in re.findall(r"\]\((/[^)]*)\)", t)}
+    assert destinos, "debería haber enlaces internos"
+    for destino in destinos:
+        if destino.startswith("/static/"):
+            continue  # archivos estáticos: los verifica tests/test_contenido_imagenes.py
+        assert cliente_real.get(destino, follow_redirects=False).status_code in (200, 301), destino
+
+
+def test_notas_viven_en_la_raiz(cliente_real, contenido_real):
+    for nota in contenido_real.notas:
+        assert cliente_real.get(f"/{nota.slug}/").status_code == 200
+        assert cliente_real.get(f"/notas/{nota.slug}/").status_code == 404
