@@ -1,0 +1,20 @@
+:root {
+  --texto: #1d1d1b;
+  --fondo: #ffffff;
+  --acento: #3a5a40;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; }
+}
+:root[data-theme="dark"] { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; }
+
+body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, sans-serif; line-height: 1.6; }
+.cabecera { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem; }
+.cabecera ul { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.marca { font-weight: 700; color: var(--texto); text-decoration: none; }
+a { color: var(--acento); }
+.contenido { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+.pie { max-width: 46rem; margin: 3rem auto 1rem; padding: 0 1rem; font-size: 0.9rem; }
+.notas { list-style: none; padding: 0; }
+.notas li { margin-bottom: 1.25rem; }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Madygraf{% endblock %}</title>
+  {% if pagina is defined and pagina.descripcion %}<meta name="description" content="{{ pagina.descripcion }}">{% endif %}
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <header class="cabecera">
+    <a class="marca" href="/">Madygraf</a>
+    <nav aria-label="Principal">
+      <ul>
+        {% for item in menu %}
+        <li><a href="/{{ item.slug }}/">{{ item.titulo }}</a></li>
+        {% endfor %}
+        <li><a href="/notas/">Notas</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main class="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="pie">
+    <p>Madygraf</p>
+  </footer>
+</body>
+</html>

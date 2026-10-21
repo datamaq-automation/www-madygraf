@@ -1,0 +1,41 @@
+"""Reglas fijas: 410 para /prize*, 404 para WordPress y cualquier .php, /health."""
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    ["/prize", "/prize/", "/prize/x", "/Prize/algo", "/%2Fprize/x", "/prize.php"],
+)
+def test_prize_responde_410(cliente, ruta):
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 410
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    [
+        "/wp-admin",
+        "/wp-admin/",
+        "/wp-admin/admin-ajax.php",
+        "/wp-login.php",
+        "/xmlrpc.php",
+        "/foo.php",
+        "/x/y.PHP",
+        "/cualquiera.php/extra",
+    ],
+)
+def test_wordpress_y_php_responden_404(cliente, ruta):
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 404
+
+
+def test_wp_login_responde_404_aunque_sea_post(cliente):
+    respuesta = cliente.post("/wp-login.php", follow_redirects=False)
+    assert respuesta.status_code == 404
+
+
+def test_health_sin_informacion_interna(cliente):
+    respuesta = cliente.get("/health")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"estado": "ok"}

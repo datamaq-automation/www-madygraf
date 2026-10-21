@@ -1,0 +1,8 @@
+{% extends "layouts/base.html" %}
+{% block titulo %}{{ pagina.titulo }} · Madygraf{% endblock %}
+{% block contenido %}
+<article>
+  <h1>{{ pagina.titulo }}</h1>
+  {{ cuerpo_html | safe }}
+</article>
+{% endblock %}

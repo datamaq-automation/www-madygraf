@@ -1,0 +1,9 @@
+{% extends "layouts/base.html" %}
+{% block titulo %}{{ nota.titulo }} · Madygraf{% endblock %}
+{% block contenido %}
+<article>
+  <p class="fecha"><time datetime="{{ nota.fecha.isoformat() }}">{{ nota.fecha.isoformat() }}</time></p>
+  <h1>{{ nota.titulo }}</h1>
+  {{ cuerpo_html | safe }}
+</article>
+{% endblock %}

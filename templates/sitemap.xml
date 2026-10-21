@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for entrada in entradas %}
+  <url>
+    <loc>{{ base_url }}{{ entrada.ruta }}</loc>{% if entrada.fecha %}
+    <lastmod>{{ entrada.fecha.isoformat() }}</lastmod>{% endif %}
+  </url>
+{% endfor %}
+</urlset>

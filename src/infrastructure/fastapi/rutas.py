@@ -1,0 +1,98 @@
+"""Rutas HTTP: health, sitemap y el despacho de contenido.
+
+Todo lo que no es `/health`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.
+"""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+
+from src.adapters.markdown import renderizar_markdown
+from src.application.catalogo import Catalogo, TipoResolucion
+
+METODOS_CONTENIDO = frozenset({"GET", "HEAD"})
+METODOS_ATENDIDOS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+
+
+def _error(
+    plantillas: Jinja2Templates, request: Request, codigo: int, mensaje: str
+) -> HTMLResponse:
+    respuesta = plantillas.TemplateResponse(
+        request,
+        "errores/error.html",
+        {"codigo": codigo, "mensaje": mensaje},
+        status_code=codigo,
+    )
+    # Las páginas de error no deben indexarse ni quedar en caché pública.
+    respuesta.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return respuesta
+
+
+def registrar_rutas(
+    app: FastAPI,
+    catalogo: Catalogo,
+    plantillas: Jinja2Templates,
+    base_url: str,
+) -> None:
+    @app.get("/health", include_in_schema=False)
+    def health() -> dict[str, str]:
+        return {"estado": "ok"}
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap() -> Response:
+        cuerpo = plantillas.get_template("sitemap.xml").render(
+            entradas=catalogo.entradas_sitemap(), base_url=base_url
+        )
+        return Response(content=cuerpo, media_type="application/xml")
+
+    @app.api_route("/{ruta:path}", methods=METODOS_ATENDIDOS, include_in_schema=False)
+    def despachar(request: Request) -> Response:
+        resolucion = catalogo.resolver(request.url.path)
+
+        if resolucion.tipo is TipoResolucion.GONE:
+            return _error(
+                plantillas, request, 410, "Este contenido ya no está disponible."
+            )
+        if resolucion.tipo is TipoResolucion.NO_ENCONTRADA:
+            return _error(
+                plantillas, request, 404, "No encontramos la página que buscás."
+            )
+        if resolucion.tipo is TipoResolucion.REDIRECCION:
+            return RedirectResponse(resolucion.destino or "/", status_code=301)
+        if resolucion.tipo is TipoResolucion.BARRA_FINAL:
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(f"{resolucion.destino}{query}", status_code=301)
+
+        if request.method not in METODOS_CONTENIDO:
+            return Response(status_code=405, headers={"Allow": "GET, HEAD"})
+
+        contexto = {"menu": catalogo.paginas_en_menu()}
+        if resolucion.tipo is TipoResolucion.PAGINA and resolucion.pagina is not None:
+            pagina = resolucion.pagina
+            return plantillas.TemplateResponse(
+                request,
+                "paginas/pagina.html",
+                {
+                    **contexto,
+                    "pagina": pagina,
+                    "cuerpo_html": renderizar_markdown(pagina.cuerpo),
+                },
+            )
+        if resolucion.tipo is TipoResolucion.NOTA and resolucion.nota is not None:
+            nota = resolucion.nota
+            return plantillas.TemplateResponse(
+                request,
+                "notas/nota.html",
+                {
+                    **contexto,
+                    "nota": nota,
+                    "cuerpo_html": renderizar_markdown(nota.cuerpo),
+                },
+            )
+        if resolucion.tipo is TipoResolucion.INDICE_NOTAS:
+            return plantillas.TemplateResponse(
+                request,
+                "notas/indice.html",
+                {**contexto, "notas": catalogo.notas_publicadas()},
+            )
+        return _error(plantillas, request, 404, "No encontramos la página que buscás.")
