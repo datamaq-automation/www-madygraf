@@ -1,0 +1,135 @@
+"""Caso de uso de publicación: decide qué responde cada ruta.
+
+Las reglas fijas (410 para /prize*, 404 para WordPress y `.php`) van primero.
+Después, redirecciones de slugs viejos, barra final (301) y contenido publicado.
+No conoce HTTP: devuelve una `Resolucion` que la capa de infraestructura traduce.
+"""
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+
+from src.domain.contenido import (
+    ArchivoRedirecciones,
+    Contenido,
+    Nota,
+    Pagina,
+    normalizar_ruta,
+)
+
+PREFIJO_GONE = "/prize"
+PREFIJOS_NO_ENCONTRADA = ("/wp-admin",)
+PATRON_PHP = re.compile(r"\.php(?:/|$)")
+PATRON_VARIAS_BARRAS = re.compile(r"/{2,}")
+CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
+
+
+class TipoResolucion(StrEnum):
+    PAGINA = "pagina"
+    NOTA = "nota"
+    INDICE_NOTAS = "indice_notas"
+    REDIRECCION = "redireccion"
+    BARRA_FINAL = "barra_final"
+    GONE = "gone"
+    NO_ENCONTRADA = "no_encontrada"
+
+
+@dataclass(frozen=True)
+class Resolucion:
+    tipo: TipoResolucion
+    destino: str | None = None
+    pagina: Pagina | None = None
+    nota: Nota | None = None
+
+
+@dataclass(frozen=True)
+class EntradaSitemap:
+    ruta: str
+    fecha: date | None = None
+
+
+def _regla_fija(ruta: str) -> TipoResolucion | None:
+    """Respuestas fijas que no dependen del contenido. Sin distinguir mayúsculas."""
+    minuscula = ruta.lower()
+    if minuscula.startswith(PREFIJO_GONE):
+        return TipoResolucion.GONE
+    if minuscula.startswith(PREFIJOS_NO_ENCONTRADA) or PATRON_PHP.search(minuscula):
+        return TipoResolucion.NO_ENCONTRADA
+    return None
+
+
+class Catalogo:
+    def __init__(
+        self, contenido: Contenido, redirecciones: ArchivoRedirecciones
+    ) -> None:
+        self._paginas = {p.slug: p for p in contenido.paginas if p.publicado}
+        self._inicio = next(p for p in contenido.paginas if p.inicio)
+        self._notas = {n.slug: n for n in contenido.notas if n.publicado}
+        self._redirecciones = {
+            normalizar_ruta(r.desde): r.hacia for r in redirecciones.redirecciones
+        }
+
+    def resolver(self, ruta: str) -> Resolucion:
+        limpia = PATRON_VARIAS_BARRAS.sub("/", ruta) or "/"
+
+        regla = _regla_fija(limpia)
+        if regla is not None:
+            return Resolucion(regla)
+        if CARACTERES_PROHIBIDOS.search(limpia):
+            return Resolucion(TipoResolucion.NO_ENCONTRADA)
+
+        destino_redireccion = self._redirecciones.get(normalizar_ruta(limpia))
+        if destino_redireccion is not None:
+            return Resolucion(TipoResolucion.REDIRECCION, destino=destino_redireccion)
+
+        if limpia != "/" and not limpia.endswith("/"):
+            ultimo_segmento = limpia.rsplit("/", 1)[-1]
+            if "." not in ultimo_segmento:
+                return Resolucion(TipoResolucion.BARRA_FINAL, destino=f"{limpia}/")
+
+        if limpia == "/":
+            return Resolucion(TipoResolucion.PAGINA, pagina=self._inicio)
+
+        segmentos = limpia.strip("/").split("/")
+        if len(segmentos) == 1:
+            slug = segmentos[0]
+            if slug == "notas":
+                return Resolucion(TipoResolucion.INDICE_NOTAS)
+            pagina = self._paginas.get(slug)
+            if pagina is not None and pagina.inicio:
+                return Resolucion(TipoResolucion.REDIRECCION, destino="/")
+            if pagina is not None:
+                return Resolucion(TipoResolucion.PAGINA, pagina=pagina)
+        elif len(segmentos) == 2 and segmentos[0] == "notas":
+            nota = self._notas.get(segmentos[1])
+            if nota is not None:
+                return Resolucion(TipoResolucion.NOTA, nota=nota)
+
+        return Resolucion(TipoResolucion.NO_ENCONTRADA)
+
+    def paginas_en_menu(self) -> list[Pagina]:
+        return sorted(
+            (p for p in self._paginas.values() if p.en_menu and not p.inicio),
+            key=lambda p: (p.orden, p.slug),
+        )
+
+    def notas_publicadas(self) -> list[Nota]:
+        return sorted(self._notas.values(), key=lambda n: n.fecha, reverse=True)
+
+    def pagina_inicio(self) -> Pagina:
+        return self._inicio
+
+    def entradas_sitemap(self) -> list[EntradaSitemap]:
+        entradas = [EntradaSitemap("/")]
+        entradas += [
+            EntradaSitemap(f"/{p.slug}/")
+            for p in self._paginas.values()
+            if not p.inicio
+        ]
+        entradas.append(EntradaSitemap("/notas/"))
+        entradas += [
+            EntradaSitemap(f"/notas/{n.slug}/", n.fecha)
+            for n in self.notas_publicadas()
+        ]
+        return entradas
