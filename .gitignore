@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+.coverage
+logs/failed_leads.log
+*bundle.css
+data/presupuestos/*.json
+.env
+mutants/
+
+# Material crudo del WordPress comprometido: no confiable, no se versiona.
+legacy/
