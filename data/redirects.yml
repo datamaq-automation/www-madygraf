@@ -1,0 +1,6 @@
+# Mapeo de slugs viejos a rutas nuevas (301). Vacío en esta entrega.
+# Ejemplo sintético (descomentar para probar):
+# redirecciones:
+#   - desde: /pagina-vieja-ejemplo/
+#     hacia: /empresa/
+redirecciones: []

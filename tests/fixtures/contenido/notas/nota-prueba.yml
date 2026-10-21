@@ -1,0 +1,11 @@
+# SINTÉTICO: fixture de test. El cuerpo incluye HTML y un enlace peligroso a propósito.
+slug: nota-prueba
+titulo: Nota de prueba
+fecha: 2026-02-01
+resumen: Resumen sintético.
+cuerpo: |
+  Texto antes.
+
+  <script>alert("x")</script>
+
+  [clic](javascript:alert(1))

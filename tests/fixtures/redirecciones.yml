@@ -1,0 +1,4 @@
+# SINTÉTICO: fixture de test.
+redirecciones:
+  - desde: /pagina-vieja-ejemplo/
+    hacia: /servicios/

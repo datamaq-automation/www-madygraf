@@ -1,0 +1,9 @@
+# CONTENIDO SINTÉTICO DE DESARROLLO. Reemplazar con el contenido extraído (fase 1).
+slug: inicio
+titulo: Inicio
+descripcion: Página de inicio de ejemplo.
+inicio: true
+en_menu: true
+orden: 1
+cuerpo: |
+  Texto de ejemplo para la página de inicio.

@@ -1,0 +1,8 @@
+# SINTÉTICO: fixture de test.
+slug: inicio
+titulo: Inicio de prueba
+descripcion: Descripción sintética.
+inicio: true
+en_menu: true
+orden: 1
+cuerpo: Bienvenida sintética.

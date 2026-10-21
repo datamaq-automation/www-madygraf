@@ -1,0 +1,7 @@
+# SINTÉTICO: fixture de test.
+slug: servicios
+titulo: Servicios de prueba
+en_menu: true
+orden: 2
+cuerpo: |
+  Servicios **sintéticos**.
