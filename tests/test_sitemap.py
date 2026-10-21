@@ -8,7 +8,7 @@ def test_sitemap_lista_solo_contenido_publicado(cliente):
     cuerpo = respuesta.text
     assert "<loc>https://ejemplo.test/</loc>" in cuerpo
     assert "<loc>https://ejemplo.test/servicios/</loc>" in cuerpo
-    assert "<loc>https://ejemplo.test/notas/nota-prueba/</loc>" in cuerpo
+    assert "<loc>https://ejemplo.test/nota-prueba/</loc>" in cuerpo
     assert "<lastmod>2026-02-01</lastmod>" in cuerpo
     assert "borrador" not in cuerpo
     assert "nota-borrador" not in cuerpo

@@ -74,3 +74,11 @@ def test_redireccion_a_otro_host_es_invalida(tmp_path):
     )
     with pytest.raises(ContenidoInvalido, match="hacia"):
         cargar_redirecciones(archivo)
+
+
+def test_pagina_y_nota_con_mismo_slug_es_contenido_invalido(copia):
+    (copia / "notas" / "servicios.yml").write_text(
+        "slug: servicios\ntitulo: Nota\nfecha: 2026-01-01\n", encoding="utf-8"
+    )
+    with pytest.raises(ContenidoInvalido, match="coincide"):
+        cargar_contenido(copia)

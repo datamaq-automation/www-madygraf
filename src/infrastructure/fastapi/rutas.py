@@ -89,10 +89,4 @@ def registrar_rutas(
                     "cuerpo_html": renderizar_markdown(nota.cuerpo),
                 },
             )
-        if resolucion.tipo is TipoResolucion.INDICE_NOTAS:
-            return plantillas.TemplateResponse(
-                request,
-                "notas/indice.html",
-                {**contexto, "notas": catalogo.notas_publicadas()},
-            )
         return _error(plantillas, request, 404, "No encontramos la página que buscás.")

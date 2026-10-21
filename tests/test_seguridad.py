@@ -2,7 +2,7 @@
 
 
 def test_html_crudo_del_origen_se_escapa(cliente):
-    cuerpo = cliente.get("/notas/nota-prueba/").text
+    cuerpo = cliente.get("/nota-prueba/").text
     assert "<script>alert" not in cuerpo
     assert "&lt;script&gt;" in cuerpo
     assert "href=\"javascript" not in cuerpo

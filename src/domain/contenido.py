@@ -46,6 +46,7 @@ class Pagina(BaseModel):
 
     slug: str = Field(pattern=PATRON_SLUG, max_length=80)
     titulo: str = Field(min_length=1, max_length=200)
+    titulo_menu: str = Field(default="", max_length=200)
     descripcion: str = Field(default="", max_length=300)
     cuerpo: str = Field(default="", max_length=100_000)
     publicado: bool = True
@@ -93,6 +94,8 @@ class Contenido(BaseModel):
         slugs_notas = [n.slug for n in self.notas]
         if len(set(slugs_notas)) != len(slugs_notas):
             raise ValueError("hay slugs de nota repetidos")
+        if set(slugs_paginas) & set(slugs_notas):
+            raise ValueError("un slug de página y de nota coincide")
         inicios = [p for p in self.paginas if p.inicio]
         if len(inicios) != 1 or not inicios[0].publicado:
             raise ValueError("debe haber exactamente una página de inicio publicada")

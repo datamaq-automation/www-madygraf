@@ -41,27 +41,24 @@ def test_ruta_inexistente_responde_404(cliente):
     assert cliente.get("/no-existe/", follow_redirects=False).status_code == 404
 
 
-def test_indice_de_notas_solo_publicadas(cliente):
-    respuesta = cliente.get("/notas/", follow_redirects=False)
-    assert respuesta.status_code == 200
-    assert "Nota de prueba" in respuesta.text
-    assert "Nota borrador" not in respuesta.text
-
-
-def test_notas_sin_barra_final_redirige(cliente):
-    respuesta = cliente.get("/notas", follow_redirects=False)
+def test_nota_sin_barra_final_redirige(cliente):
+    respuesta = cliente.get("/nota-prueba", follow_redirects=False)
     assert respuesta.status_code == 301
-    assert respuesta.headers["location"] == "/notas/"
+    assert respuesta.headers["location"] == "/nota-prueba/"
+
+
+def test_notas_sin_indice_propio(cliente):
+    assert cliente.get("/notas/", follow_redirects=False).status_code == 404
 
 
 def test_nota_publicada_responde_200(cliente):
-    respuesta = cliente.get("/notas/nota-prueba/", follow_redirects=False)
+    respuesta = cliente.get("/nota-prueba/", follow_redirects=False)
     assert respuesta.status_code == 200
     assert "2026-02-01" in respuesta.text
 
 
 def test_nota_no_publicada_responde_404(cliente):
-    assert cliente.get("/notas/nota-borrador/", follow_redirects=False).status_code == 404
+    assert cliente.get("/nota-borrador/", follow_redirects=False).status_code == 404
 
 
 def test_metodo_no_permitido_en_contenido_responde_405(cliente):

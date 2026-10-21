@@ -71,21 +71,24 @@ def test_redireccion_con_y_sin_barra(catalogo):
         assert resolucion.destino == "/servicios/"
 
 
-def test_notas_indice_y_nota(catalogo):
-    assert catalogo.resolver("/notas/").tipo is T.INDICE_NOTAS
-    assert catalogo.resolver("/notas").tipo is T.BARRA_FINAL
-    resolucion = catalogo.resolver("/notas/nota-prueba/")
+def test_nota_vive_en_la_raiz_como_el_sitio_viejo(catalogo):
+    assert catalogo.resolver("/nota-prueba").tipo is T.BARRA_FINAL
+    resolucion = catalogo.resolver("/nota-prueba/")
     assert resolucion.tipo is T.NOTA
     assert resolucion.nota.slug == "nota-prueba"
 
 
+def test_notas_no_tienen_indice_propio(catalogo):
+    assert catalogo.resolver("/notas/").tipo is T.NO_ENCONTRADA
+
+
 def test_nota_no_publicada_no_existe(catalogo):
-    assert catalogo.resolver("/notas/nota-borrador/").tipo is T.NO_ENCONTRADA
+    assert catalogo.resolver("/nota-borrador/").tipo is T.NO_ENCONTRADA
 
 
 def test_menu_y_sitemap_solo_con_contenido_publicado(catalogo):
     assert [p.slug for p in catalogo.paginas_en_menu()] == ["servicios"]
     rutas = [e.ruta for e in catalogo.entradas_sitemap()]
     assert "/borrador/" not in rutas
-    assert "/notas/nota-borrador/" not in rutas
-    assert "/notas/nota-prueba/" in rutas
+    assert "/nota-borrador/" not in rutas
+    assert "/nota-prueba/" in rutas

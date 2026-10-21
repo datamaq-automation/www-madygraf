@@ -13,9 +13,8 @@
     <nav aria-label="Principal">
       <ul>
         {% for item in menu %}
-        <li><a href="/{{ item.slug }}/">{{ item.titulo }}</a></li>
+        <li><a href="/{{ item.slug }}/">{{ item.titulo_menu or item.titulo }}</a></li>
         {% endfor %}
-        <li><a href="/notas/">Notas</a></li>
       </ul>
     </nav>
   </header>

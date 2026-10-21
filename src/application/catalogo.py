@@ -28,7 +28,6 @@ CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
 class TipoResolucion(StrEnum):
     PAGINA = "pagina"
     NOTA = "nota"
-    INDICE_NOTAS = "indice_notas"
     REDIRECCION = "redireccion"
     BARRA_FINAL = "barra_final"
     GONE = "gone"
@@ -94,15 +93,12 @@ class Catalogo:
         segmentos = limpia.strip("/").split("/")
         if len(segmentos) == 1:
             slug = segmentos[0]
-            if slug == "notas":
-                return Resolucion(TipoResolucion.INDICE_NOTAS)
             pagina = self._paginas.get(slug)
             if pagina is not None and pagina.inicio:
                 return Resolucion(TipoResolucion.REDIRECCION, destino="/")
             if pagina is not None:
                 return Resolucion(TipoResolucion.PAGINA, pagina=pagina)
-        elif len(segmentos) == 2 and segmentos[0] == "notas":
-            nota = self._notas.get(segmentos[1])
+            nota = self._notas.get(slug)
             if nota is not None:
                 return Resolucion(TipoResolucion.NOTA, nota=nota)
 
@@ -127,9 +123,8 @@ class Catalogo:
             for p in self._paginas.values()
             if not p.inicio
         ]
-        entradas.append(EntradaSitemap("/notas/"))
         entradas += [
-            EntradaSitemap(f"/notas/{n.slug}/", n.fecha)
+            EntradaSitemap(f"/{n.slug}/", n.fecha)
             for n in self.notas_publicadas()
         ]
         return entradas
