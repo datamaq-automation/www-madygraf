@@ -54,7 +54,12 @@ def create_app(
         app, servicio, plantillas, catalogo, settings.formularios_habilitados
     )
     registrar_rutas(
-        app, catalogo, plantillas, settings.base_url, leer_commit(settings.archivo_version)
+        app,
+        catalogo,
+        plantillas,
+        settings.base_url,
+        leer_commit(settings.archivo_version),
+        settings.directorio_estaticos / "wp-content" / "uploads",
     )
     app.add_middleware(CabecerasSeguridad)
     return app

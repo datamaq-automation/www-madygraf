@@ -3,8 +3,10 @@
 Todo lo que no es `/health`, `/salud`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from src.adapters.markdown import renderizar_markdown
@@ -12,6 +14,7 @@ from src.application.catalogo import Catalogo, TipoResolucion
 
 METODOS_CONTENIDO = frozenset({"GET", "HEAD"})
 METODOS_ATENDIDOS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+PREFIJO_ADJUNTOS = "/wp-content/uploads/"
 
 
 def _error(
@@ -28,12 +31,27 @@ def _error(
     return respuesta
 
 
+def _adjunto(ruta: str, directorio: Path) -> Path | None:
+    """Archivo migrado de WordPress en su ruta original. Nunca sale de `directorio`."""
+    if not ruta.startswith(PREFIJO_ADJUNTOS):
+        return None
+    base = directorio.resolve()
+    try:
+        candidato = (base / ruta[len(PREFIJO_ADJUNTOS):]).resolve()
+        if candidato.is_file() and candidato.is_relative_to(base):
+            return candidato
+    except (OSError, ValueError):
+        return None
+    return None
+
+
 def registrar_rutas(
     app: FastAPI,
     catalogo: Catalogo,
     plantillas: Jinja2Templates,
     base_url: str,
     commit: str,
+    directorio_adjuntos: Path,
 ) -> None:
     @app.get("/health", include_in_schema=False)
     def health() -> dict[str, str]:
@@ -53,6 +71,10 @@ def registrar_rutas(
 
     @app.api_route("/{ruta:path}", methods=METODOS_ATENDIDOS, include_in_schema=False)
     def despachar(request: Request) -> Response:
+        if request.method in METODOS_CONTENIDO:
+            adjunto = _adjunto(request.url.path, directorio_adjuntos)
+            if adjunto is not None:
+                return FileResponse(adjunto)
         resolucion = catalogo.resolver(request.url.path)
 
         if resolucion.tipo is TipoResolucion.GONE:
