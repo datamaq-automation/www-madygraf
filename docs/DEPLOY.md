@@ -19,8 +19,8 @@ Marcas:
 - [ ] TODO-DUEÑO: contenido pendiente. Política de privacidad (publicada como borrador con aviso;
       falta revisión legal y completar los campos entre corchetes), y las páginas
       clientes, hacete-socio, talleres y support-madygraf (hoy 404 hasta confirmación).
-- [ ] TODO-DUEÑO: `data/redirects.yml` sin commitear (las imágenes ya están commiteadas). Hasta
-      que se commiteen, el sitio desplegado no tendrá sus imágenes ni las redirecciones.
+- [x] `data/redirects.yml` commiteado en `20e9370` (las imágenes ya estaban commiteadas). Sin
+      este commit el sitio desplegado no tendría sus imágenes ni las redirecciones.
 - [ ] TODO-DUEÑO: decisión sobre protección CSRF en formularios (hoy no hay).
 
 ## 2. Usuario y directorios (plantilla, no ejecutar sin OK)
