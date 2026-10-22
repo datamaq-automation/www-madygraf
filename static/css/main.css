@@ -55,3 +55,7 @@ body { overflow-x: hidden; overflow-x: clip; }
 .portada-boton:hover, .portada-boton:focus { background: #ffffff; color: #082a57; }
 .portada-video { margin: 0.75rem 0 0; }
 .portada-video a { color: #ffffff; font-weight: 700; }
+.whatsapp-flotante { position: fixed; right: 24px; bottom: 24px; z-index: 99; display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; background: #25d366; color: #ffffff; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22); text-decoration: none; }
+.whatsapp-flotante:hover, .whatsapp-flotante:focus { background: #1fb857; }
+.whatsapp-flotante svg { width: 34px; height: 34px; display: block; }
+@media (max-width: 767px) { .whatsapp-flotante { right: 16px; bottom: 16px; width: 54px; height: 54px; } }
