@@ -70,26 +70,34 @@ Ejecutar cada paso con OK del dueño. Nada de esto está hecho todavía.
 1. **Cuentas.** Crear `madygraf-app` como en DEPLOY.md, paso 1 (sin shell, sin home).
 2. **Cuenta de despliegue:**
    ```bash
-   useradd --system --home-dir /var/lib/deploy-madygraf --shell /bin/sh deploy-madygraf
+   useradd --system -M --home-dir /var/lib/deploy-madygraf --shell /bin/sh deploy-madygraf
    install -d -o root -g root -m 0755 /var/lib/deploy-madygraf
-   install -d -o deploy-madygraf -g deploy-madygraf -m 0750 /var/lib/deploy-madygraf/incoming
    install -d -o root -g root -m 0755 /var/lib/deploy-madygraf/.ssh
+   install -d -o deploy-madygraf -g deploy-madygraf -m 0750 /var/lib/deploy-madygraf/incoming
    ```
+   `-M` evita que `useradd` cree la carpeta personal con dueño de la cuenta: el home es de root, y las
+   carpetas se crean a mano con los dueños indicados (home y `.ssh` de root; `incoming` de la cuenta).
    El login shell **tiene que ser `/bin/sh` o `/bin/bash`**: sshd ejecuta el `command=` a través de la shell
    de la cuenta. Con `nologin` el comando nunca corre. La cuenta no tiene acceso interactivo porque
    `command=` y `no-pty` lo impiden. **Es la única excepción a "sin shell"** (pregunta abierta 1).
 3. **sshd** (`/etc/ssh/sshd_config`), y luego `sshd -t` antes de recargar:
    ```
    Match User deploy-madygraf
-       PermitUserEnvironment no
        PasswordAuthentication no
+       KbdInteractiveAuthentication no
+       AuthenticationMethods publickey
        AllowAgentForwarding no
        AllowTcpForwarding no
        X11Forwarding no
        PermitTTY no
+       PermitTunnel no
+       GatewayPorts no
+       PermitUserRC no
    ```
-   `PermitUserEnvironment no` evita que `~/.ssh/environment` inyecte variables. `env -i` en el `command=`
-   es la segunda barrera.
+   `PermitUserEnvironment` **no va en el bloque `Match`**: es directiva global y `sshd -t` la rechaza ahí
+   ("not allowed within a Match block"). Confirmado por DevOps con OpenSSH 8.0p1. Por eso no se pone.
+   La protección contra variables inyectadas es otra: `~/.ssh` y `authorized_keys` de la cuenta son de
+   root y no escribibles por ella, y `env -i` en el `command=` limpia el entorno del comando.
 4. **Scripts** (root:root 0755), copiados del commit desplegado:
    ```bash
    install -o root -g root -m 0755 deploy/instalar.sh /usr/local/sbin/madygraf-install
