@@ -75,7 +75,9 @@ def test_ningun_texto_publicado_trae_marcas_de_spam_o_html(contenido_real):
         n.cuerpo for n in contenido_real.notas
     ]
     for texto in textos:
-        assert not MARCAS_PROHIBIDAS.search(texto), MARCAS_PROHIBIDAS.search(texto)
+        # El único enlace externo permitido en el cuerpo es un video de Vimeo como texto (p. ej. Tecnología).
+        sin_video = re.sub(r"\]\(https://vimeo\.com/[0-9]{1,20}\)", "]", texto)
+        assert not MARCAS_PROHIBIDAS.search(sin_video), MARCAS_PROHIBIDAS.search(sin_video)
 
 
 def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
