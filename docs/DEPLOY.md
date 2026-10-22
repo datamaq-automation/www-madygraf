@@ -40,7 +40,7 @@ La app no escribe en disco (ver SPEC 01, entrega 2b). No necesita directorio de 
 Un archivo de entorno, dueño root, permisos 0600, legible sólo por systemd:
 
 ```
-# /etc/madygraf/madygraf.env  (plantilla)
+# /etc/www-madygraf/madygraf.env  (plantilla)
 SITE_BASE_URL=https://madygraf.com
 CONTENT_DIR=RUTA_APP/data/content
 REDIRECTS_FILE=RUTA_APP/data/redirects.yml
@@ -78,7 +78,7 @@ After=network.target
 User=madygraf-app
 Group=madygraf-app
 WorkingDirectory=RUTA_APP
-EnvironmentFile=/etc/madygraf/madygraf.env
+EnvironmentFile=/etc/www-madygraf/madygraf.env
 ExecStart=RUTA_APP/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=on-failure
 NoNewPrivileges=yes
@@ -200,7 +200,7 @@ curl -4 -sI https://madygraf.com/ | head -1
 
 1. Verificar en local: `scripts/ci.sh` en verde y `SMOKE_SIN_SMTP=1 scripts/smoke.sh` contra un uvicorn local sin SMTP.
 2. Copiar el código a `RUTA_APP` y crear el venv con `requirements.txt`.
-3. Crear `/etc/madygraf/madygraf.env` con los valores reales (secreto fuera del repo).
+3. Crear `/etc/www-madygraf/madygraf.env` con los valores reales (secreto fuera del repo).
 4. Instalar la unidad, `systemctl daemon-reload`, y **luego** `systemctl start madygraf-web`.
 5. Verificar en el servidor: `curl -4 -sI http://127.0.0.1:8010/` → 200. Sin tráfico público todavía.
 6. Recién con OK: aplicar el proxy por vhost (opción B, sección 5).
@@ -223,7 +223,7 @@ curl -4 -sI https://madygraf.com/ | head -1
 2. `systemctl stop madygraf-web` y `systemctl disable madygraf-web` si se habilitó.
 3. Verificar `curl -4 -sI https://madygraf.com/`. Si el sitio sigue caído, el problema es
    anterior a esta app: revisar con el dueño antes de tocar nada más.
-4. No borrar `/etc/madygraf/` ni el código: quedan para diagnóstico.
+4. No borrar `/etc/www-madygraf/` ni el código: quedan para diagnóstico.
 
 ## 9. Pendientes que este runbook no cierra
 
@@ -233,6 +233,12 @@ curl -4 -sI https://madygraf.com/ | head -1
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
 
 ## 10. Ejecución por el dueño
+
+> **Alternativa automatizada (22/10/2026).** El despliegue por release atómico (`/opt/www-madygraf/releases/<commit>`,
+> enlace `current`, instalador y chequeo contra `/salud`) está en `deploy/LEEME.md`. Ese procedimiento
+> reemplaza los pasos 2, 3, 4, 6 y el arranque del 7 (los hace el instalador). Siguen valiendo el 0, el 1
+> (cuenta `madygraf-app`), el 5 (archivo de entorno), la verificación del 7 (con `/salud`), el 8 (proxy) y el 9.
+> Elegir un camino y no mezclarlos.
 
 Esta sección la ejecuta el **dueño**, paso a paso, sobre el servidor. Ninguna sesión de
 Claude entra al VPS. En cada paso hay: el comando, el resultado esperado y **qué pegar de
@@ -256,16 +262,12 @@ sha256sum madygraf-*.tar.gz
 - `git archive` empaqueta sólo lo commiteado: no entran `legacy/`, `venv/` ni `.env`.
 - **Pegar de vuelta:** la última línea de `ci.sh`, la salida del smoke y la línea de `sha256sum`.
 
-> Método de transferencia **elegido por el dueño: opción (a)**, sólo artefacto desde GitHub
-> Actions. El workflow `.github/workflows/ci.yml` arma el paquete del commit con `git archive`,
-> `VERSION` y sha256, y lo deja como artefacto descargable. Con ese método, subir el artefacto al
-> servidor lo hace el dueño a mano.
->
-> **Nota (22/10/2026):** `ci.yml` también tiene el job `desplegar`, que sí usa SSH hacia el
-> servidor, pero está **apagado** (solo corre con la variable `MADYGRAF_DEPLOY_HABILITADO=true`).
-> Ver `deploy/LEEME.md`. TODO-DUEÑO: confirmar si el despliegue automático reemplaza a la opción
-> (a) de esta sección ("sin SSH desde GitHub").
-> TODO-DUEÑO: ruta exacta de la descarga del artefacto y cómo llega al servidor (el repo no tiene remoto).
+> Método de transferencia: el dueño eligió la **opción A (22/10/2026)**: despliegue automático por SSH
+> desde GitHub. Reemplaza a la opción (a) original ("sin SSH desde GitHub"), que queda descartada.
+> El workflow `.github/workflows/ci.yml` arma el paquete del commit con `git archive`, `VERSION` y
+> sha256 (job `paquete`), y el job `desplegar` lo sube por SSH. Ese job está **apagado** (solo corre con
+> la variable `MADYGRAF_DEPLOY_HABILITADO=true`). Ver `deploy/LEEME.md`, que es el procedimiento vigente.
+> El despliegue deja la app en `127.0.0.1:8010` y no toca el vhost de madygraf.com.
 
 ### Paso 1 · En el servidor. Crear el usuario de servicio
 
@@ -331,7 +333,7 @@ sudo chmod -R a+rX /opt/www-madygraf
 
 ### Paso 5 · En el servidor. Archivo de entorno (sin secretos, formularios apagados)
 
-Crear `/etc/madygraf/madygraf.env` con exactamente estas dos líneas:
+Crear `/etc/www-madygraf/madygraf.env` con exactamente estas dos líneas:
 
 ```
 SITE_BASE_URL=https://madygraf.com
@@ -339,15 +341,15 @@ FORMULARIOS_HABILITADOS=false
 ```
 
 ```bash
-sudo install -d -o root -g madygraf-app -m 0750 /etc/madygraf
-sudo chown root:madygraf-app /etc/madygraf/madygraf.env
-sudo chmod 0640 /etc/madygraf/madygraf.env
-sudo ls -l /etc/madygraf/
+sudo install -d -o root -g madygraf-app -m 0750 /etc/www-madygraf
+sudo chown root:madygraf-app /etc/www-madygraf/madygraf.env
+sudo chmod 0640 /etc/www-madygraf/madygraf.env
+sudo ls -l /etc/www-madygraf/
 ```
 
 - Esperado: `ls -l` muestra `-rw-r----- root madygraf-app madygraf.env`.
 - Este archivo **no** tiene SMTP: con los formularios apagados no hace falta.
-- **Pegar de vuelta:** la salida de `ls -l /etc/madygraf/`. No pegar el contenido del archivo.
+- **Pegar de vuelta:** la salida de `ls -l /etc/www-madygraf/`. No pegar el contenido del archivo.
 
 ### Paso 6 · En el servidor. Instalar la unidad systemd (sin activar)
 
@@ -362,7 +364,7 @@ After=network.target
 User=madygraf-app
 Group=madygraf-app
 WorkingDirectory=/opt/www-madygraf
-EnvironmentFile=/etc/madygraf/madygraf.env
+EnvironmentFile=/etc/www-madygraf/madygraf.env
 ExecStart=/opt/www-madygraf/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=on-failure
 NoNewPrivileges=yes
@@ -425,7 +427,7 @@ sudo systemctl enable madygraf-web
    sudo systemctl disable madygraf-web
    ```
 3. Verificar: `curl -4 -sI https://madygraf.com/ | head -1`. Pegar la línea.
-4. No borrar `/opt/www-madygraf` ni `/etc/madygraf/`: quedan para diagnóstico.
+4. No borrar `/opt/www-madygraf` ni `/etc/www-madygraf/`: quedan para diagnóstico.
 
 ### Qué pegar de vuelta (resumen)
 
