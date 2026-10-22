@@ -1,6 +1,6 @@
 """Caso de uso de publicación: decide qué responde cada ruta.
 
-Las reglas fijas (410 para /prize*, 404 para WordPress y `.php`) van primero.
+Las reglas fijas (410 para /prize* y páginas excluidas, 404 para WordPress y `.php`) van primero.
 Después, redirecciones de slugs viejos, barra final (301) y contenido publicado.
 No conoce HTTP: devuelve una `Resolucion` que la capa de infraestructura traduce.
 """
@@ -19,6 +19,8 @@ from src.domain.contenido import (
 )
 
 PREFIJO_GONE = "/prize"
+# Páginas del sitio viejo que no se publican: 410 y no redirigen a la portada (decisión del dueño, 22/10/2026).
+RUTAS_GONE = frozenset({"/clientes", "/hacete-socio", "/talleres", "/support-madygraf"})
 PREFIJOS_NO_ENCONTRADA = ("/wp-admin",)
 PATRON_PHP = re.compile(r"\.php(?:/|$)")
 PATRON_VARIAS_BARRAS = re.compile(r"/{2,}")
@@ -51,7 +53,7 @@ class EntradaSitemap:
 def _regla_fija(ruta: str) -> TipoResolucion | None:
     """Respuestas fijas que no dependen del contenido. Sin distinguir mayúsculas."""
     minuscula = ruta.lower()
-    if minuscula.startswith(PREFIJO_GONE):
+    if minuscula.startswith(PREFIJO_GONE) or normalizar_ruta(minuscula) in RUTAS_GONE:
         return TipoResolucion.GONE
     if minuscula.startswith(PREFIJOS_NO_ENCONTRADA) or PATRON_PHP.search(minuscula):
         return TipoResolucion.NO_ENCONTRADA
