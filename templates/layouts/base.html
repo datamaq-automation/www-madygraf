@@ -9,6 +9,13 @@
   <link rel="icon" href="data:,">
 </head>
 <body>
+  <div id="aviso-reconstruccion" class="aviso-reconstruccion" role="dialog" aria-modal="true" aria-labelledby="aviso-reconstruccion-titulo" aria-describedby="aviso-reconstruccion-texto" hidden>
+    <div class="aviso-reconstruccion__panel">
+      <h2 id="aviso-reconstruccion-titulo" class="aviso-reconstruccion__titulo">{{ aviso.titulo }}</h2>
+      <p id="aviso-reconstruccion-texto">{{ aviso.texto }}</p>
+      <button type="button" class="aviso-reconstruccion__boton" data-aviso-aceptar>{{ aviso.boton }}</button>
+    </div>
+  </div>
   <header class="cabecera">
     <a class="marca" href="/">Madygraf</a>
     <nav aria-label="Principal">
