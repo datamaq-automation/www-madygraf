@@ -1,0 +1,12 @@
+# EJEMPLO para DevOps. No hay llaves reales en el repo. Una línea por clave, en
+# /var/lib/deploy-madygraf/.ssh/authorized_keys (propiedad de root, no escribible por la cuenta).
+#
+# - command=: sshd ejecuta este texto con `$SHELL -c`. /usr/bin/env -i descarta el entorno
+#   (PermitUserEnvironment puede inyectar variables). SSH_ORIGINAL_COMMAND se reenvía a propósito:
+#   `env -i` la borraría, y el wrapper la necesita para leer el commit. La comilla va escapada
+#   (\") dentro del valor de command=. El valor entre comillas dobles no se vuelve a interpretar
+#   como comandos ni se parte en palabras, así que el pedido queda como un único texto.
+# - La clave solo puede ejecutar el wrapper, que valida el commit y el stream.
+# - no-pty, no-port-forwarding, no-agent-forwarding, no-X11-forwarding: sin terminal ni túneles.
+#
+command="/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\" MADY_INCOMING=/var/lib/deploy-madygraf/incoming MADY_INSTALADOR=/usr/local/sbin/madygraf-install /usr/local/sbin/deploy-madygraf-ssh-wrapper",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-main-madygraf

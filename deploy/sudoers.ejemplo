@@ -1,0 +1,8 @@
+# EJEMPLO para DevOps. No aplicado. Archivo /etc/sudoers.d/deploy-madygraf (modo 0440, root:root).
+# Validar ANTES de instalar:   visudo -cf /etc/sudoers.d/deploy-madygraf
+#
+# La cuenta de despliegue solo puede ejecutar el instalador como root, sin contraseña, y solo
+# con un commit de 40 caracteres hexadecimales (minúsculas). El patrón son 40 clases [0-9a-f];
+# el instalador vuelve a validar todo. --revertir NO está permitido aquí: es solo para root.
+Defaults:deploy-madygraf env_reset
+deploy-madygraf ALL=(root) NOPASSWD: /usr/local/sbin/madygraf-install [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
