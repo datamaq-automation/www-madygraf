@@ -1,0 +1,123 @@
+# CI de www-madygraf. Corre en push y pull_request a main, y a mano (workflow_dispatch).
+# Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
+#
+# Jobs:
+#   ci        ./scripts/ci.sh con dependencias instaladas por hash (pip fijado primero).
+#   paquete   git archive del commit exacto + VERSION + SHA256, como artefacto.
+#   desplegar SOLO en push a main, y SOLO si la variable MADYGRAF_DEPLOY_HABILITADO es 'true'.
+#             Apagado por defecto. Deja la app en 127.0.0.1:8010: NO la expone al público.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: pytest y ci local
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # actions/setup-python v5.6.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Instalar pip fijado por hash
+        run: "python -m pip install --only-binary=:all: --require-hashes -r requirements-pip.txt"
+      - name: Instalar dependencias pinneadas por hash
+        run: "python -m pip install --only-binary=:all: --require-hashes -r requirements.txt"
+      - name: CI local (pytest)
+        run: ./scripts/ci.sh
+
+  paquete:
+    name: paquete del commit exacto
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Armar tar.gz con git archive, VERSION y SHA256
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse HEAD)"
+          tmp="$(mktemp -d)"
+          git archive --format=tar HEAD | tar -xf - -C "$tmp"
+          printf '%s\n' "$commit" > "$tmp/VERSION"
+          nombre="madygraf-${commit}.tar.gz"
+          tar -czf "$nombre" -C "$tmp" .
+          sha256sum "$nombre" > "$nombre.sha256"
+          cat "$nombre.sha256"
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: madygraf-paquete-${{ github.sha }}
+          path: |
+            madygraf-*.tar.gz
+            madygraf-*.tar.gz.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  desplegar:
+    name: desplegar a madygraf (apagado por defecto)
+    # Solo push a main y solo con la variable del repo en 'true'. Sin esa variable no corre nada.
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.MADYGRAF_DEPLOY_HABILITADO == 'true'
+    needs: paquete
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/download-artifact v4.3.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: madygraf-paquete-${{ github.sha }}
+      - name: Preparar clave y known_hosts (fijado, sin StrictHostKeyChecking=no)
+        env:
+          MADYGRAF_SSH_KEY: ${{ secrets.MADYGRAF_SSH_KEY }}
+          MADYGRAF_HOST_KEY: ${{ secrets.MADYGRAF_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$MADYGRAF_SSH_KEY" || { echo "falta el secreto MADYGRAF_SSH_KEY" >&2; exit 1; }
+          test -n "$MADYGRAF_HOST_KEY" || { echo "falta el secreto MADYGRAF_HOST_KEY" >&2; exit 1; }
+          install -m 700 -d "$HOME/.ssh"
+          (umask 077 && printf '%s\n' "$MADYGRAF_SSH_KEY" > "$HOME/.ssh/id_deploy_madygraf")
+          (umask 077 && printf '%s\n' "$MADYGRAF_HOST_KEY" > "$HOME/.ssh/known_hosts")
+          chmod 600 "$HOME/.ssh/id_deploy_madygraf" "$HOME/.ssh/known_hosts"
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          MADYGRAF_HOST: ${{ secrets.MADYGRAF_HOST }}
+          MADYGRAF_PORT: ${{ secrets.MADYGRAF_PORT }}
+        run: |
+          set -euo pipefail
+          test -n "$MADYGRAF_HOST" || { echo "falta el secreto MADYGRAF_HOST" >&2; exit 1; }
+          test -n "$MADYGRAF_PORT" || { echo "falta el secreto MADYGRAF_PORT" >&2; exit 1; }
+          # Un solo stream al wrapper forzado. El comando SSH es solo el commit (40 hex).
+          tar -cf - "madygraf-${GITHUB_SHA}.tar.gz" "madygraf-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -i "$HOME/.ssh/id_deploy_madygraf" -p "$MADYGRAF_PORT" \
+                -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=20 \
+                "deploy-madygraf@$MADYGRAF_HOST" "$GITHUB_SHA"
+      - name: Borrar la clave privada al terminar
+        if: always()
+        run: rm -f "$HOME/.ssh/id_deploy_madygraf" "$HOME/.ssh/known_hosts"

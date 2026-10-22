@@ -257,9 +257,14 @@ sha256sum madygraf-*.tar.gz
 - **Pegar de vuelta:** la última línea de `ci.sh`, la salida del smoke y la línea de `sha256sum`.
 
 > Método de transferencia **elegido por el dueño: opción (a)**, sólo artefacto desde GitHub
-> Actions. El workflow `.github/workflows/paquete.yml` (disparo manual, sin secretos ni SSH)
-> arma el paquete con `scripts/ci.sh`, `git archive` y sha256, y lo deja como artefacto
-> descargable. **Sin SSH desde GitHub.** Subir el artefacto al servidor lo hace el dueño a mano.
+> Actions. El workflow `.github/workflows/ci.yml` arma el paquete del commit con `git archive`,
+> `VERSION` y sha256, y lo deja como artefacto descargable. Con ese método, subir el artefacto al
+> servidor lo hace el dueño a mano.
+>
+> **Nota (22/10/2026):** `ci.yml` también tiene el job `desplegar`, que sí usa SSH hacia el
+> servidor, pero está **apagado** (solo corre con la variable `MADYGRAF_DEPLOY_HABILITADO=true`).
+> Ver `deploy/LEEME.md`. TODO-DUEÑO: confirmar si el despliegue automático reemplaza a la opción
+> (a) de esta sección ("sin SSH desde GitHub").
 > TODO-DUEÑO: ruta exacta de la descarga del artefacto y cómo llega al servidor (el repo no tiene remoto).
 
 ### Paso 1 · En el servidor. Crear el usuario de servicio
