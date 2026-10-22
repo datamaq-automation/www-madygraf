@@ -3,6 +3,7 @@
 Todo lo que no es `/health`, `/salud`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.
 """
 
+import unicodedata
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -35,9 +36,11 @@ def _adjunto(ruta: str, directorio: Path) -> Path | None:
     """Archivo migrado de WordPress en su ruta original. Nunca sale de `directorio`."""
     if not ruta.startswith(PREFIJO_ADJUNTOS):
         return None
+    # Los archivos están en NFC; un enlace viejo puede venir en NFD ("Cata\u0301logo"). Ambas formas valen.
+    nombre = unicodedata.normalize("NFC", ruta[len(PREFIJO_ADJUNTOS):])
     base = directorio.resolve()
     try:
-        candidato = (base / ruta[len(PREFIJO_ADJUNTOS):]).resolve()
+        candidato = (base / nombre).resolve()
         if candidato.is_file() and candidato.is_relative_to(base):
             return candidato
     except (OSError, ValueError):

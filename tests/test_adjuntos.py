@@ -1,5 +1,6 @@
 """Adjuntos de WordPress servidos en su ruta original (/wp-content/uploads/...)."""
 import dataclasses
+import unicodedata
 import urllib.parse
 
 from fastapi.testclient import TestClient
@@ -50,3 +51,16 @@ def test_adjunto_no_sale_del_directorio(tmp_path):
     respuesta = _cliente(tmp_path).get("/wp-content/uploads/%2e%2e/%2e%2e/secreto.txt")
     assert respuesta.status_code != 200
     assert "no publicar" not in respuesta.text
+
+
+def test_adjunto_responde_igual_en_nfc_y_nfd(tmp_path):
+    destino = tmp_path / "static" / "wp-content" / "uploads" / "2018" / "04"
+    destino.mkdir(parents=True)
+    (destino / "Catálogo-prueba.pdf").write_bytes(b"%PDF-1.4 prueba")
+    nfd = unicodedata.normalize("NFD", CATALOGO)
+    assert nfd != CATALOGO
+    cliente = _cliente(tmp_path)
+    for ruta in (CATALOGO, nfd):
+        respuesta = cliente.get(urllib.parse.quote(ruta))
+        assert respuesta.status_code == 200, ruta
+        assert respuesta.content == b"%PDF-1.4 prueba"

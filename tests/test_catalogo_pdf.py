@@ -1,5 +1,7 @@
 """Catálogo 2017/2018: el PDF sale en su ruta original y la nota enlaza a ella."""
 import hashlib
+import unicodedata
+import urllib.parse
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -22,6 +24,14 @@ def test_catalogo_responde_200_como_pdf_con_el_hash_verificado():
     respuesta = _cliente_real().get(RUTA)
     assert respuesta.status_code == 200
     assert respuesta.headers["content-type"] == "application/pdf"
+    assert hashlib.sha256(respuesta.content).hexdigest() == SHA256_CATALOGO
+
+
+def test_catalogo_responde_200_tambien_en_forma_nfd():
+    ruta_nfd = unicodedata.normalize("NFD", "/wp-content/uploads/2018/04/Catálogo" + "Madygraf-versióncomprimida.pdf")
+    assert ruta_nfd != "/wp-content/uploads/2018/04/Catálogo" + "Madygraf-versióncomprimida.pdf"
+    respuesta = _cliente_real().get(urllib.parse.quote(ruta_nfd))
+    assert respuesta.status_code == 200
     assert hashlib.sha256(respuesta.content).hexdigest() == SHA256_CATALOGO
 
 
