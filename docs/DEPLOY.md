@@ -161,10 +161,26 @@ Riesgos de la opción B:
   Revisar el vhost antes del paso 2.
 - Un error de configuración afecta **todos** los vhosts del servidor (juegoteca, xubio y vault).
   `httpd -t` valida la sintaxis, no el comportamiento: por eso el paso 5 es obligatorio.
-- TODO-VERIFICAR: que el respaldo `.bak-…` no sea cargado por Apache. El `Include` del servidor
-  debe usar un patrón que no coincida con el nombre del respaldo. Lo confirma el dueño.
-- TODO-DUEÑO: confirmar con `!` que existen `/opt/apache/bin/httpd` y `/opt/apache/bin/apachectl`
-  y que `apachectl graceful` es el comando de recarga de este servidor.
+- TODO-VERIFICAR (bloqueante): que `madygraf.com.conf` **esté cargado** por Apache. En
+  `httpd.conf` los `Include` visibles son `conf.modules.d/*.conf`, `conf.d/*.conf` y dos archivos
+  de odoo; no aparece `conf/vhosts/`. Si el vhost no se carga, la opción B no tiene efecto y
+  `httpd -t` no lo avisa. Verificar con el dueño, en modo lectura:
+
+  ```bash
+  /opt/apache/bin/httpd -S 2>/dev/null | grep -i madygraf
+  grep -rn "vhosts" /opt/apache/conf/ /opt/apache/conf.d/ 2>/dev/null | head
+  ```
+
+  Esperado: `httpd -S` lista `madygraf.com` con `madygraf.com.conf:NN` en la línea de
+  origen. Si no aparece, **no** aplicar la opción B hasta saber cómo se carga ese vhost.
+  Pegar de vuelta: las dos salidas.
+- TODO-VERIFICAR: que el respaldo `.bak-…` no sea cargado por Apache. Un `Include` con comodín
+  (`conf.d/*.conf`, `vhosts/*.conf`) cargaría cualquier archivo que termine en `.conf`; el
+  `.bak-…` no termina en `.conf`, pero hay que confirmar que ningún `Include` apunta a un
+  comodín distinto. El dueño lo verifica con `httpd -S` y el `grep` de arriba.
+- Verificado por el dueño (`!`): existen `/opt/apache/bin/httpd` y `/opt/apache/bin/apachectl`
+  (root, ejecutables); Apache 2.4.69. Pendiente: confirmar que `apachectl graceful` es la recarga
+  que se usa en este servidor (TODO-DUEÑO).
 
 ### Rollback de la opción B
 
