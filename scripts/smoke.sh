@@ -22,6 +22,14 @@ fi
 
 fallos=0
 
+# Formularios apagados por defecto (FORMULARIOS_HABILITADOS=false): GET /contacto/ da 503.
+# Con SMOKE_FORMULARIOS_HABILITADOS=1 se espera 200 (el servidor debe tener el flag en true).
+if [[ "${SMOKE_FORMULARIOS_HABILITADOS:-0}" == "1" ]]; then
+  esperado_formulario=200
+else
+  esperado_formulario=503
+fi
+
 verificar() {
   local metodo="$1" ruta="$2" esperado="$3" datos="${4:-}"
   local obtenido
@@ -43,7 +51,7 @@ verificar GET  "/$NOTA/"                 200
 verificar GET  "/prize/x"                410
 verificar GET  "/wp-admin/"              404
 verificar GET  "/wp-login.php"           404
-verificar GET  "/contacto/"              200
+verificar GET  "/contacto/"              "$esperado_formulario"
 verificar POST "/contacto/"              503 "nombre=Prueba+smoke&email=smoke%40example.com&mensaje=Prueba+de+humo"
 
 if [[ "$fallos" -eq 0 ]]; then

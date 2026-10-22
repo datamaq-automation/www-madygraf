@@ -13,13 +13,18 @@ from src.infrastructure.fastapi.app import create_app
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def settings_para(directorio_contenido: Path, archivo_redirecciones: Path) -> Settings:
+def settings_para(
+    directorio_contenido: Path,
+    archivo_redirecciones: Path,
+    formularios_habilitados: bool = True,
+) -> Settings:
     return Settings(
         directorio_contenido=directorio_contenido,
         archivo_redirecciones=archivo_redirecciones,
         directorio_plantillas=RAIZ / "templates",
         directorio_estaticos=RAIZ / "static",
         base_url="https://ejemplo.test",
+        formularios_habilitados=formularios_habilitados,
     )
 
 

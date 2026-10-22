@@ -46,7 +46,9 @@ def create_app(
         limitador or LimitadorPorIP(),
     )
     # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
-    registrar_formularios(app, servicio, plantillas, catalogo)
+    registrar_formularios(
+        app, servicio, plantillas, catalogo, settings.formularios_habilitados
+    )
     registrar_rutas(app, catalogo, plantillas, settings.base_url)
     app.add_middleware(CabecerasSeguridad)
     return app

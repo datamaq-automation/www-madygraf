@@ -58,7 +58,22 @@ def _registrar(
     servicio: ServicioFormularios,
     plantillas: Jinja2Templates,
     catalogo: Catalogo,
+    habilitado: bool,
 ) -> None:
+    if not habilitado:
+        # Apagado por configuración: GET y POST responden 503 sin leer el cuerpo ni enviar nada.
+        async def mantenimiento(request: Request) -> Response:
+            return plantillas.TemplateResponse(
+                request,
+                "formularios/mantenimiento.html",
+                {"definicion": definicion, "menu": catalogo.paginas_en_menu()},
+                status_code=503,
+                headers={**CABECERAS_SIN_CACHE, "Retry-After": "3600"},
+            )
+
+        app.add_api_route(definicion.ruta, mantenimiento, methods=["GET", "POST"], include_in_schema=False)
+        return
+
     async def mostrar(request: Request) -> Response:
         enviado = request.query_params.get("enviado") == "1"
         return _render(
@@ -144,6 +159,7 @@ def registrar_formularios(
     servicio: ServicioFormularios,
     plantillas: Jinja2Templates,
     catalogo: Catalogo,
+    habilitados: bool,
 ) -> None:
     for definicion in DEFINICIONES:
-        _registrar(app, definicion, servicio, plantillas, catalogo)
+        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados)

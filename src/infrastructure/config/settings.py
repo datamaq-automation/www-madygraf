@@ -9,6 +9,14 @@ RAIZ = Path(__file__).resolve().parents[3]
 PATRON_BASE_URL = re.compile(r"^https?://[^\s/]+$")
 
 
+def _booleano_estricto(nombre: str, por_defecto: str) -> bool:
+    """Acepta solo 'true' o 'false' (como TIENDA_HABILITADA en www-madypack). Otro valor no arranca."""
+    valor = os.environ.get(nombre, por_defecto)
+    if valor not in ("true", "false"):
+        raise ValueError(f"{nombre} debe ser 'true' o 'false', no '{valor}'. La app no arranca.")
+    return valor == "true"
+
+
 def _puerto_smtp() -> int:
     crudo = os.environ.get("SMTP_PORT", "587")
     if not crudo.isdigit() or not 1 <= int(crudo) <= 65535:
@@ -30,6 +38,8 @@ class Settings:
     smtp_password: str | None = field(default=None, repr=False)
     smtp_from: str | None = None
     smtp_to: str | None = None
+    # Formularios apagados por defecto: /contacto/, /cotizacion/ y /emergencia/ responden 503.
+    formularios_habilitados: bool = False
 
     @classmethod
     def desde_entorno(cls) -> "Settings":
@@ -52,4 +62,5 @@ class Settings:
             smtp_password=os.environ.get("SMTP_PASSWORD") or None,
             smtp_from=os.environ.get("SMTP_FROM") or None,
             smtp_to=os.environ.get("SMTP_TO") or None,
+            formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
         )

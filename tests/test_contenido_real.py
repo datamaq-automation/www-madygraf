@@ -13,6 +13,7 @@ from src.adapters.repositorio_yaml import cargar_contenido
 from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
+FORMULARIOS_RUTAS = {"/contacto/", "/cotizacion/", "/emergencia/"}
 PAGINAS_EXCLUIDAS = ["politica-privacidad", "clientes", "hacete-socio", "talleres", "support-madygraf"]
 MARCAS_PROHIBIDAS = re.compile(
     r"<|>|https?://|www\.|display\s*:|casino|apuest|jetsetspin|jotform|paypal|mpago|"
@@ -72,6 +73,10 @@ def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
     for destino in destinos:
         if destino.startswith("/static/"):
             continue  # archivos estáticos: los verifica tests/test_contenido_imagenes.py
+        if destino in FORMULARIOS_RUTAS:
+            # Por defecto los formularios están apagados (FORMULARIOS_HABILITADOS=false).
+            assert cliente_real.get(destino, follow_redirects=False).status_code == 503, destino
+            continue
         assert cliente_real.get(destino, follow_redirects=False).status_code in (200, 301), destino
 
 
