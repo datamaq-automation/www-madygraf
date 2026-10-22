@@ -1,0 +1,533 @@
+"""Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
+systemctl y /salud son dobles locales."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import threading
+from collections.abc import Iterator
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+RAIZ_REPO = Path(__file__).resolve().parents[2]
+INSTALAR = RAIZ_REPO / "deploy" / "instalar.sh"
+A = "a" * 40
+B = "b" * 40
+C = "c" * 40
+
+
+@dataclass
+class Entorno:
+    raiz: Path
+    incoming: Path
+    log: Path
+    servido: Path
+    puerto: int
+
+
+FAKE_SYSTEMCTL = """#!/bin/sh
+# Doble de systemctl: anota la llamada y "sirve" el commit del release activo.
+echo "$*" >> "$FAKE_LOG"
+activo=$(basename "$(readlink "$MADY_RAIZ/current")")
+if [ "$activo" = "$FAKE_FALLA" ]; then
+  printf '%s' "0000000000000000000000000000000000000000" > "$FAKE_SERVIDO"
+else
+  printf '%s' "$activo" > "$FAKE_SERVIDO"
+fi
+"""
+
+
+@pytest.fixture
+def entorno(tmp_path: Path) -> Iterator[Entorno]:
+    raiz = tmp_path / "app"
+    incoming = raiz / "incoming"
+    incoming.mkdir(parents=True)
+    servido = tmp_path / "servido.txt"
+    servido.write_text("", encoding="utf-8")
+    systemctl = tmp_path / "systemctl"
+    systemctl.write_text(FAKE_SYSTEMCTL, encoding="utf-8")
+    systemctl.chmod(0o755)
+
+    class Salud(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path != "/salud":
+                self.send_response(404)
+                self.end_headers()
+                return
+            # Con espacios a propósito: el chequeo del instalador no depende del formato exacto.
+            cuerpo = json.dumps(
+                {"estado": "ok", "commit": servido.read_text()}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    servidor = HTTPServer(("127.0.0.1", 0), Salud)
+    hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
+    hilo.start()
+    try:
+        yield Entorno(
+            raiz,
+            incoming,
+            tmp_path / "systemctl.log",
+            servido,
+            servidor.server_address[1],
+        )
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+
+
+def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
+    base = {
+        "PATH": os.environ["PATH"],
+        "MADY_RAIZ": str(e.raiz),
+        "MADY_SERVICIO": "madygraf-web.service",
+        "MADY_PUERTO": str(e.puerto),
+        "MADY_PYTHON": sys.executable,
+        "MADY_SYSTEMCTL": str(systemctl),
+        "MADY_USAR_SUDO": "0",
+        "MADY_ESPERA": "0",
+        "MADY_REINTENTOS": "2",
+        "FAKE_LOG": str(e.log),
+        "FAKE_SERVIDO": str(e.servido),
+        "FAKE_FALLA": "ninguno",
+    }
+    return {**base, **extra}
+
+
+def _paquete(
+    e: Entorno,
+    commit: str,
+    *,
+    extra: dict[str, bytes] | None = None,
+    enlace: bool = False,
+    sha: str | None = None,
+    nombre_sha: str | None = None,
+    version: str | None = None,
+    sin_pip: bool = False,
+) -> None:
+    """Escribe madygraf-<commit>.tar.gz y su .sha256 en incoming, con datos ficticios.
+    Los requisitos van vacíos: la prueba no descarga nada de PyPI."""
+    nombre = f"madygraf-{commit}.tar.gz"
+    archivos: dict[str, bytes] = {
+        "VERSION": (version if version is not None else commit).encode() + b"\n",
+        "requirements.txt": b"",
+        "templates/index.html": b"<h1>ficticio</h1>",
+        "data/content/inicio.yml": b"titulo: ficticio\n",
+    }
+    if not sin_pip:
+        archivos["requirements-pip.txt"] = b""
+    archivos.update(extra or {})
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for ruta, contenido in archivos.items():
+            info = tarfile.TarInfo(ruta)
+            info.size = len(contenido)
+            tar.addfile(info, io.BytesIO(contenido))
+        if enlace:
+            info = tarfile.TarInfo("templates/enlace")
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tar.addfile(info)
+    datos = buffer.getvalue()
+    (e.incoming / nombre).write_bytes(datos)
+    hash_real = sha or hashlib.sha256(datos).hexdigest()
+    (e.incoming / f"{nombre}.sha256").write_text(
+        f"{hash_real}  {nombre_sha or nombre}\n", encoding="utf-8"
+    )
+
+
+def _instalar(
+    e: Entorno, pedido: str, systemctl: Path, **env: str
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(INSTALAR), pedido],
+        env=_env(e, systemctl, **env),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+
+@pytest.fixture
+def systemctl(entorno: Entorno) -> Path:
+    return entorno.raiz.parent / "systemctl"
+
+
+def _activo(e: Entorno) -> str | None:
+    enlace = e.raiz / "current"
+    return os.path.basename(os.readlink(enlace)) if enlace.is_symlink() else None
+
+
+def _anterior(e: Entorno) -> str | None:
+    registro = e.raiz / ".anterior"
+    return registro.read_text().strip() if registro.exists() else None
+
+
+def test_release_nuevo_se_activa_y_se_verifica(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert entorno.log.read_text().splitlines() == ["restart madygraf-web.service"]
+    assert not (entorno.incoming / f"madygraf-{A}.tar.gz").exists()
+
+
+def test_poda_conserva_solo_los_releases_pedidos(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl, MADY_CONSERVAR="1").returncode == 0
+    releases = sorted(p.name for p in (entorno.raiz / "releases").iterdir())
+    # B es el activo y A queda como anterior (registro para --revertir): ambos se conservan.
+    assert releases == sorted([A, B])
+    assert _activo(entorno) == B
+
+
+def test_poda_no_borra_el_release_de_revertir(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, C)
+    assert _instalar(entorno, C, systemctl, MADY_CONSERVAR="1").returncode == 0
+    releases = sorted(p.name for p in (entorno.raiz / "releases").iterdir())
+    assert releases == sorted([B, C])
+    assert _anterior(entorno) == B
+
+
+def test_fallo_del_chequeo_revierte_al_release_anterior(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    resultado = _instalar(entorno, B, systemctl, FAKE_FALLA=B)
+    assert resultado.returncode == 1
+    assert "revirtió a" in resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert _anterior(entorno) is None  # el registro no se escribe si el despliegue falla
+
+
+def test_fallo_sin_release_anterior_falla_con_mensaje(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, B)
+    resultado = _instalar(entorno, B, systemctl, FAKE_FALLA=B)
+    assert resultado.returncode == 1
+    assert "no hay release anterior" in resultado.stderr
+
+
+def test_revertir_vuelve_al_anterior_y_se_puede_deshacer(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    assert _activo(entorno) == B
+
+    revertir = _instalar(entorno, "--revertir", systemctl)
+    assert revertir.returncode == 0, revertir.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert _anterior(entorno) == B
+
+    # Segundo --revertir: vuelve a B. Revertir es deshacer, no pierde nada.
+    otra_vez = _instalar(entorno, "--revertir", systemctl)
+    assert otra_vez.returncode == 0, otra_vez.stderr
+    assert _activo(entorno) == B
+
+
+def test_revertir_sin_registro_falla_sin_tocar_nada(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    resultado = _instalar(entorno, "--revertir", systemctl)
+    assert resultado.returncode == 1
+    assert "no hay registro de release anterior" in resultado.stderr
+    assert _activo(entorno) == A
+
+
+def test_revertir_que_no_responde_deja_el_activo_como_estaba(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    resultado = _instalar(entorno, "--revertir", systemctl, FAKE_FALLA=A)
+    assert resultado.returncode == 1
+    assert "quedó activo" in resultado.stderr
+    assert _activo(entorno) == B
+
+
+def test_revertir_con_argumentos_extra_sale_con_uso(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    resultado = _instalar(entorno, "--revertir", systemctl)
+    assert resultado.returncode == 1  # sin release activo: falla antes de tocar nada
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), "--revertir", A],
+        env=_env(entorno, systemctl),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "uso:" in resultado.stderr
+
+
+def test_sha256_invalido_no_activa_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, sha="0" * 64)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no coincide" in resultado.stderr
+    assert _activo(entorno) is None
+    assert not (entorno.raiz / "releases" / A).exists()
+
+
+def test_sha256_de_otro_archivo_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, nombre_sha="madygraf-otro.tar.gz")
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no corresponde" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_version_que_no_coincide_con_el_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, version=B)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "VERSION" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_paquete_sin_requirements_pip_se_rechaza(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, sin_pip=True)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "requirements-pip.txt" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_ruta_insegura_en_el_paquete_se_rechaza(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, extra={"../escape.txt": b"x"})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "ruta insegura" in resultado.stderr
+    assert not (entorno.raiz / "escape.txt").exists()
+    assert not (entorno.raiz.parent / "escape.txt").exists()
+
+
+def test_enlace_en_el_paquete_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, enlace=True)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no permitida" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [
+        ["../../etc"],
+        [A + ";rm -rf /"],
+        [A.upper()],
+        [A[:39]],
+        [],
+        [A, B],
+        ["$(id)"],
+        ["--otra-cosa"],
+    ],
+)
+def test_argumentos_maliciosos_salen_con_uso(
+    entorno: Entorno, systemctl: Path, argumentos: list[str]
+) -> None:
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), *argumentos],
+        env=_env(entorno, systemctl),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "uso:" in resultado.stderr
+    assert not (entorno.raiz / "current").exists()
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"MADY_RAIZ": "relativa/ruta"},
+        {"MADY_RAIZ": "/opt/x/../y"},
+        {"MADY_SERVICIO": "../otro"},
+        {"MADY_SERVICIO": "madygraf-web"},
+        {"MADY_PUERTO": "abc"},
+        {"MADY_SALUD_URL": "http://ejemplo.test/salud"},
+        {"MADY_SALUD_URL": "http://127.0.0.1:8010/api/salud"},
+        {"MADY_CONSERVAR": "0"},
+        {"MADY_USAR_SUDO": "si"},
+    ],
+)
+def test_configuracion_invalida_falla_antes_de_tocar_nada(
+    entorno: Entorno, systemctl: Path, cambio: dict[str, str]
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **cambio)
+    assert resultado.returncode == 1
+    assert _activo(entorno) is None
+
+
+def test_configuracion_desde_archivo_de_root(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    config = entorno.raiz.parent / "instalar.env"
+    config.write_text(
+        f'MADY_RAIZ="{entorno.raiz}"\n'
+        'MADY_SERVICIO="madygraf-web.service"\n'
+        f'MADY_PUERTO="{entorno.puerto}"\n'
+        f'MADY_PYTHON="{sys.executable}"\n'
+        f'MADY_SYSTEMCTL="{systemctl}"\n'
+        'MADY_USAR_SUDO="0"\n'
+        'MADY_ESPERA="0"\n'
+        'MADY_REINTENTOS="2"\n',
+        encoding="utf-8",
+    )
+    config.chmod(0o644)  # sin escritura para grupo ni otros, como en el servidor
+    # Sin MADY_* salvo MADY_RAIZ, que necesita el doble de systemctl para saber el release activo.
+    entorno_sin_config = {
+        k: v
+        for k, v in _env(entorno, systemctl).items()
+        if not k.startswith("MADY_") or k == "MADY_RAIZ"
+    }
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), A],
+        env={
+            **entorno_sin_config,
+            "MADY_CONFIG": str(config),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
+
+
+def _config(e: Entorno, modo: int) -> Path:
+    config = e.raiz.parent / "instalar-config.env"
+    config.write_text(f'MADY_RAIZ="{e.raiz}"\n', encoding="utf-8")
+    config.chmod(modo)
+    return config
+
+
+def test_config_de_otro_dueno_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    # Sin MADY_UID_CONFIG el dueño esperado es root: un archivo de otra cuenta se rechaza.
+    _paquete(entorno, A)
+    config = _config(entorno, 0o644)
+    resultado = _instalar(entorno, A, systemctl, MADY_CONFIG=str(config))
+    assert resultado.returncode == 1
+    assert "dueño esperado" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize("modo", [0o666, 0o664, 0o646])
+def test_config_escribible_por_grupo_u_otros_se_rechaza(
+    entorno: Entorno, systemctl: Path, modo: int
+) -> None:
+    _paquete(entorno, A)
+    config = _config(entorno, modo)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(config),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "escribible por grupo u otros" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_config_que_es_un_enlace_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    real = _config(entorno, 0o644)
+    enlace = entorno.raiz.parent / "enlace.env"
+    enlace.symlink_to(real)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(enlace),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "no es un archivo regular" in resultado.stderr
+
+
+def test_release_no_es_escribible_por_grupo_ni_otros(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    release = entorno.raiz / "releases" / A
+    escribibles = [p for p in release.rglob("*") if p.stat().st_mode & 0o022]
+    assert escribibles == []
+
+
+def test_path_hostil_no_cambia_las_herramientas(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    # Un sha256sum falso al frente del PATH no debe usarse: el instalador fija su PATH.
+    _paquete(entorno, A)
+    trampa = entorno.raiz.parent / "trampa"
+    trampa.mkdir()
+    marca = entorno.raiz.parent / "marca-trampa"
+    for herramienta in ("sha256sum", "tar", "curl"):
+        falsa = trampa / herramienta
+        falsa.write_text(
+            f'#!/bin/sh\necho "{herramienta}" >> "{marca}"\nexit 1\n', encoding="utf-8"
+        )
+        falsa.chmod(0o755)
+    hostil = f"{trampa}:{os.environ['PATH']}"
+    resultado = _instalar(entorno, A, systemctl, PATH=hostil)
+    assert resultado.returncode == 0, resultado.stderr
+    assert not marca.exists()
+    assert _activo(entorno) == A
