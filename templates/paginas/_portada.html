@@ -1,0 +1,32 @@
+{# Portada de inicio: bloques de datos (sin estilos en línea, por la CSP). #}
+{% set p = pagina.portada %}
+<section class="portada-hero">
+  {% if p.fondo %}<img class="portada-fondo" src="{{ p.fondo }}" alt="" loading="eager">{% endif %}
+  <div class="portada-hero__texto">
+    <h1 class="portada-encabezado">{{ p.encabezado }}</h1>
+    {% if p.frases %}
+    <div class="portada-carrusel" aria-live="off">
+      {% for frase in p.frases %}<p class="portada-carrusel__item">{{ frase }}</p>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% if p.socios %}
+<section class="portada-socios-marco" aria-label="Clientes y socios">
+  <ul class="portada-socios">
+    {% for socio in p.socios %}<li><img src="{{ socio.imagen }}" alt="{{ socio.alt }}" loading="lazy"></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+<section class="portada-servicios">
+  {% if p.servicios_fondo %}<img class="portada-fondo" src="{{ p.servicios_fondo }}" alt="" loading="lazy">{% endif %}
+  <div class="portada-servicios__texto">
+    {% if p.servicios_titulo %}<h2>{{ p.servicios_titulo }}</h2>{% endif %}
+    {% if p.servicios_texto %}<p>{{ p.servicios_texto }}</p>{% endif %}
+    {% if p.botones %}
+    <ul class="portada-botones">
+      {% for boton in p.botones %}<li><a class="portada-boton" href="{{ boton.enlace }}">{{ boton.titulo }}</a></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
