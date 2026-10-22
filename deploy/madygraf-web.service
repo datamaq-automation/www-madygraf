@@ -1,0 +1,35 @@
+# Unidad de www-madygraf. EJEMPLO para DevOps, no instalada. Va en /etc/systemd/system/madygraf-web.service.
+# Ruta del código: /opt/www-madygraf/current (enlace al release activo; lo cambia el instalador).
+# El servicio escucha solo en loopback: el vhost de Apache lo expone, y eso lo cambia una persona a mano.
+[Unit]
+Description=Madygraf web (FastAPI, uvicorn en loopback)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=madygraf-app
+Group=madygraf-app
+WorkingDirectory=/opt/www-madygraf/current
+# Configuración y secretos: fuera del release y del repo (root:madygraf-app 0640).
+EnvironmentFile=/etc/www-madygraf/madygraf.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Un solo worker: el límite de envíos de formularios vive en memoria por proceso.
+ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+
+# Endurecimiento. La app no escribe en disco: el release es de root y es de solo lectura.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+
+[Install]
+WantedBy=multi-user.target
