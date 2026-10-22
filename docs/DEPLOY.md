@@ -21,7 +21,8 @@ Marcas:
       clientes, hacete-socio, talleres y support-madygraf (hoy 404 hasta confirmación).
 - [x] `data/redirects.yml` commiteado en `20e9370` (las imágenes ya estaban commiteadas). Sin
       este commit el sitio desplegado no tendría sus imágenes ni las redirecciones.
-- [ ] TODO-DUEÑO: decisión sobre protección CSRF en formularios (hoy no hay).
+- [x] Protección CSRF en formularios (contacto, cotización, emergencia): token firmado y cookie
+      de semilla HttpOnly y SameSite=Strict. Implementado en `f745a1e`.
 
 ## 2. Usuario y directorios (plantilla, no ejecutar sin OK)
 
@@ -228,7 +229,6 @@ curl -4 -sI https://madygraf.com/ | head -1
 
 - TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
 - TODO-DUEÑO: HSTS. Lo pone el proxy, no la app.
-- TODO-DUEÑO: CSRF en formularios.
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
 
