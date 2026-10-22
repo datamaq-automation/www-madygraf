@@ -9,6 +9,7 @@ from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.application.catalogo import Catalogo
 from src.application.formularios import ServicioFormularios
 from src.application.limite import LimitadorPorIP
+from src.domain.aviso import AVISO_RECONSTRUCCION
 from src.domain.formularios import PuertoCorreo
 from src.infrastructure.config.settings import Settings
 from src.infrastructure.config.version import leer_commit
@@ -39,6 +40,7 @@ def create_app(
     # El catálogo no cambia después del arranque: menú y pie son globales de las plantillas.
     plantillas.env.globals["menu"] = catalogo.paginas_en_menu()
     plantillas.env.globals["pie"] = catalogo.paginas_en_pie()
+    plantillas.env.globals["aviso"] = AVISO_RECONSTRUCCION
 
     app.mount(
         "/static",

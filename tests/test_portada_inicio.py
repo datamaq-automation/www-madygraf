@@ -88,4 +88,5 @@ def test_video_se_muestra_como_enlace_de_texto_sin_embed(cliente_real):
     html = cliente_real.get("/").text
     assert '<a href="https://vimeo.com/145256972" rel="noopener noreferrer">Ver video</a>' in html
     assert "<iframe" not in html
-    assert "<script" not in html
+    # Sin scripts en línea; el único permitido es el del aviso de reconstrucción, en la plantilla base.
+    assert "<script" not in html.replace('<script src="/static/js/aviso.js" defer></script>', "")
