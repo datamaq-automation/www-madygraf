@@ -59,7 +59,8 @@ def test_portada_conserva_el_cuerpo_markdown(cliente):
 def test_portada_no_usa_estilos_en_linea_ni_scripts(cliente):
     html = cliente.get("/portada-prueba/").text
     assert "style=" not in html
-    assert "<script" not in html
+    # Sin scripts en línea; el único permitido es el del aviso de reconstrucción, en la plantilla base.
+    assert "<script" not in html.replace('<script src="/static/js/aviso.js" defer></script>', "")
 
 
 def test_pagina_sin_portada_mantiene_su_titulo_visible(cliente):

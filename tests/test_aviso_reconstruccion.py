@@ -89,3 +89,14 @@ def test_aviso_no_usa_codigo_en_linea(cliente):
 def test_css_oculta_el_aviso_con_hidden(cliente):
     css = cliente.get("/static/css/main.css").text
     assert ".aviso-reconstruccion[hidden] { display: none; }" in css
+
+
+def test_script_del_aviso_se_carga_diferido_desde_el_origen(cliente):
+    html = cliente.get("/").text
+    assert '<script src="/static/js/aviso.js" defer></script>' in html
+
+
+def test_js_del_aviso_se_sirve_como_javascript(cliente):
+    respuesta = cliente.get("/static/js/aviso.js")
+    assert respuesta.status_code == 200
+    assert "javascript" in respuesta.headers["content-type"]
