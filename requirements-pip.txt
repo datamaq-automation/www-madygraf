@@ -1,0 +1,6 @@
+# pip fijado y verificado por hash. Se instala ANTES que requirements.txt en el workflow paquete.yml,
+# con --only-binary=:all: --require-hashes, para que las dependencias las baje el pip fijado y no el del runner.
+# Origen del hash: https://pypi.org/pypi/pip/26.2.2/json (wheel py3-none-any).
+# Regenerar: cambiar la versión y el hash con ese JSON; no editar a mano sin verificarlo.
+pip==26.2.2 \
+    --hash=sha256:fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70

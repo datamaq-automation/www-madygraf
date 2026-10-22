@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Instalar pip fijado por hash
+        run: "python -m pip install --only-binary=:all: --require-hashes -r requirements-pip.txt"
       - name: Instalar dependencias pinneadas
         run: "python -m pip install --only-binary=:all: --require-hashes -r requirements.txt"
 
