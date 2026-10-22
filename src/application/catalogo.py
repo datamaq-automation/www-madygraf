@@ -124,7 +124,6 @@ class Catalogo:
             if not p.inicio
         ]
         entradas += [
-            EntradaSitemap(f"/{n.slug}/", n.fecha)
-            for n in self.notas_publicadas()
+            EntradaSitemap(f"/{n.slug}/", n.fecha) for n in self.notas_publicadas()
         ]
         return entradas

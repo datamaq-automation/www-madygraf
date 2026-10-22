@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.adapters.correo_smtp import SmtpCorreo
+from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.application.catalogo import Catalogo
 from src.application.formularios import ServicioFormularios
 from src.application.limite import LimitadorPorIP
