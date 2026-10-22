@@ -1,14 +1,8 @@
 slug: home
-titulo: Inicio
+titulo: Home Madygraf
 publicado: true
 inicio: true
 cuerpo: |
-  ## COOPERATIVA MADYGRAF
-
-  ## CONOCÉ NUESTROS SERVICIOS
-
-  Clikeá en los botones para acceder
-
   ### [TRAYECTORIA](/trayectoria/)
 
   Casi 30 años imprimiendo junto a grandes editoriales, empresas y nuevos emprendimientos. Revistas de gran conocimiento público y trayectoria avalan la calidad de nuestros productos.
@@ -20,3 +14,65 @@ cuerpo: |
   ### [TECNOLOGÍA](/tecnologia/)
 
   Máquinas offset rotativas y planas, encuadernadoras, guillotinas, dobladoras, embolsadoras, empaquetadoras, laminación y un gran equipo de Premedia constituyen sólo una parte de los equipos con los que contamos.
+portada:
+  encabezado: COOPERATIVA MADYGRAF
+  frases:
+  - 23 AÑOS EN EL RUBRO
+  - EXPERIENCIA E INNOVACION
+  - CONOZCA NUESTROS SERVICIOS
+  fondo: /static/uploads/2015/11/bg05-1030x580.jpg
+  servicios_titulo: CONOCÉ NUESTROS SERVICIOS
+  servicios_texto: Clikeá en los botones para acceder
+  servicios_fondo: /static/uploads/2015/02/photoMG-26.jpg
+  botones:
+  - titulo: PREIMPRESIÓN
+    enlace: /preimpresion/
+  - titulo: IMPRESIÓN
+    enlace: /impresion/
+  - titulo: ENCUADERNACIÓN
+    enlace: /encuadernacion/
+  - titulo: LOGÍSTICA
+    enlace: /logistica/
+  - titulo: ALMACENAMIENTO
+    enlace: /almacenamiento-de-papel/
+  socios:
+  - imagen: /static/uploads/2015/11/partner-gente.jpg
+    alt: Revista Gente
+  - imagen: /static/uploads/2015/11/partner-claro.jpg
+    alt: Claro
+  - imagen: /static/uploads/2015/11/partner-mineducacion.jpg
+    alt: Ministerio de Educación
+  - imagen: /static/uploads/2015/11/partner-parati.jpg
+    alt: Revista Para Ti
+  - imagen: /static/uploads/2015/11/partner-national.jpg
+    alt: Revista National Geographic
+  - imagen: /static/uploads/2015/11/partner-desarrollosocial.jpg
+    alt: Ministerio de Desarrollo Social
+  - imagen: /static/uploads/2015/11/partner-carrefour.jpg
+    alt: Carrefour
+  - imagen: /static/uploads/2015/11/partner-weekend.jpg
+    alt: Revista Weekend
+  - imagen: /static/uploads/2015/11/partner-top-teens.jpg
+    alt: Revista TOP Teen
+  - imagen: /static/uploads/2015/11/partner-supercampo.jpg
+    alt: Revista Super Campo
+  - imagen: /static/uploads/2015/11/partner-selecciones.jpg
+    alt: Revista Selecciones
+  - imagen: /static/uploads/2015/11/partner-ribeiro.jpg
+    alt: Revista Selecciones
+  - imagen: /static/uploads/2015/11/partner-pcmagazine.jpg
+    alt: Revista PC Magazine
+  - imagen: /static/uploads/2015/11/partner-paparazzi.jpg
+    alt: Revista Paparazzi
+  - imagen: /static/uploads/2015/11/partner-musimundo.jpg
+    alt: Musimundo
+  - imagen: /static/uploads/2015/11/partner-megatone.jpg
+    alt: Megatone
+  - imagen: /static/uploads/2015/11/partner-elgrafico.jpg
+    alt: Revista El Gráfico
+  - imagen: /static/uploads/2015/11/partner-billiken.jpg
+    alt: Revista Billiken
+  - imagen: /static/uploads/2015/11/partner-anonima.jpg
+    alt: La Anónima
+  - imagen: /static/uploads/2015/11/partner-cosmopolitan.jpg
+    alt: Revista Cosmopolitan
