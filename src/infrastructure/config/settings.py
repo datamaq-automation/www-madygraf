@@ -40,6 +40,8 @@ class Settings:
     smtp_to: str | None = None
     # Formularios apagados por defecto: /contacto/, /cotizacion/ y /emergencia/ responden 503.
     formularios_habilitados: bool = False
+    # Commit desplegado (lo escribe el flujo de despliegue). Ver src/infrastructure/config/version.py.
+    archivo_version: Path = RAIZ / "VERSION"
 
     @classmethod
     def desde_entorno(cls) -> "Settings":

@@ -11,6 +11,7 @@ from src.application.formularios import ServicioFormularios
 from src.application.limite import LimitadorPorIP
 from src.domain.formularios import PuertoCorreo
 from src.infrastructure.config.settings import Settings
+from src.infrastructure.config.version import leer_commit
 from src.infrastructure.fastapi.cabeceras import CabecerasSeguridad
 from src.infrastructure.fastapi.formularios import registrar_formularios
 from src.infrastructure.fastapi.rutas import registrar_rutas
@@ -52,6 +53,8 @@ def create_app(
     registrar_formularios(
         app, servicio, plantillas, catalogo, settings.formularios_habilitados
     )
-    registrar_rutas(app, catalogo, plantillas, settings.base_url)
+    registrar_rutas(
+        app, catalogo, plantillas, settings.base_url, leer_commit(settings.archivo_version)
+    )
     app.add_middleware(CabecerasSeguridad)
     return app

@@ -1,6 +1,6 @@
 """Rutas HTTP: health, sitemap y el despacho de contenido.
 
-Todo lo que no es `/health`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.
+Todo lo que no es `/health`, `/salud`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.
 """
 
 from fastapi import FastAPI, Request
@@ -33,10 +33,16 @@ def registrar_rutas(
     catalogo: Catalogo,
     plantillas: Jinja2Templates,
     base_url: str,
+    commit: str,
 ) -> None:
     @app.get("/health", include_in_schema=False)
     def health() -> dict[str, str]:
         return {"estado": "ok"}
+
+    # Lo consulta el instalador de despliegue: debe responder el commit que se acaba de activar.
+    @app.get("/salud", include_in_schema=False)
+    def salud() -> dict[str, str]:
+        return {"estado": "ok", "commit": commit}
 
     @app.get("/sitemap.xml", include_in_schema=False)
     def sitemap() -> Response:
