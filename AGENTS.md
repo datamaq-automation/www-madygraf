@@ -12,6 +12,8 @@ Reglas propias:
 - Formularios: envío por SMTP con honeypot y límite por IP. Sin persistencia de mensajes.
 - Despliegue previsto: usuario dedicado (no `i6000695`), uvicorn en 127.0.0.1, proxy desde el
   `.htaccess` de la cuenta. Ver el plan en la guía técnica del incidente (`../CLAUDE.md`).
+- Material de partida: `legacy/` (no versionado). Leer primero `legacy/LEEME.md`: inventario, hallazgos
+  por página (spam inyectado en `home` y `politica-privacidad`) y decisiones pendientes.
 
 ## Commits
 
