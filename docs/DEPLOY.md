@@ -297,13 +297,20 @@ sudo /opt/www-madygraf/venv/bin/python -m pip install "pip @ https://files.pytho
 sudo /opt/www-madygraf/venv/bin/pip install -r /opt/www-madygraf/requirements.txt
 ```
 
-- El servidor es AlmaLinux 8.10: su `python3` del sistema es de otra versión. Por eso el venv se
-  crea con `python3.12` (instalado por dnf). Si `python3.12 --version` no da 3.12.x, no seguir y avisar.
-- Nota de seguridad (incidente eMudhra/emSign, 22/10/2026): `pip` anterior a 26.2.2 carga siempre
-  el `certifi` vendorizado, además del almacén del sistema, y no hay forma soportada de desactivarlo.
-  Por eso quitar la CA a nivel sistema no alcanza, y el `pip` del paquete de AlmaLinux tampoco sirve
-  como garantía. Se instala `pip` 26.2.2 con SHA256 verificado antes de bajar dependencias de PyPI.
-  El hash garantiza el contenido aunque la descarga pase por el `pip` viejo.
+- El servidor es AlmaLinux 8.10. Su `python3` del sistema es 3.6.8; el Python de la app es
+  `python3.12` (3.12.15, instalado con dnf el 22/10). Por eso el venv se crea con `python3.12`.
+  Si `python3.12 --version` no da 3.12.x, no seguir y avisar.
+- Nota de seguridad (incidente eMudhra/emSign, 22/10/2026). Hechos:
+  - Según el aviso de python.org, `pip` anterior a 26.2.2 carga además su propio `certifi`, y no hay
+    forma soportada de desactivarlo.
+  - En este servidor (AlmaLinux 8.10), la raíz afectada, `emSign ECC Root CA - G3` (SHA256
+    `86:A1:EC:BA:08:9C:4A:8D:3B:BE:27:34:C6:12:BA:34:1D:81:3E:04:3C:F9:E8:A8:62:CD:5C:57:A3:6B:BE:6B`),
+    quedó bloqueada en el almacén del sistema (p11-kit, 22/10 ~14:26). Lo verificó DevOps en el
+    servidor el 22/10.
+  - Se instala `pip` 26.2.2 igual, con SHA256 verificado: es una defensa que no depende de ese bloqueo.
+    El hash verifica el contenido aunque la descarga pase por el `pip` del paquete.
+  - El pin `certifi==2026.10.19` (en `requirements.txt`) es el que el aviso recomienda. La 2026.10.18
+    quitó también las raíces emSign G1, C1 y C3; la 2026.10.19 las restauró y no incluye G3.
 - Esperado: `pip` termina con `Successfully installed ...`.
 - **Pegar de vuelta:** la salida de `python3.12 --version` y las últimas 3 líneas de `pip`.
 
