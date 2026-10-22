@@ -262,7 +262,9 @@ redirecciones:
 - desde: /wp-sitemap.xml
   hacia: /sitemap.xml
 
-# IDs de WordPress (?p=ID) de las páginas y notas migradas. Agregado a mano (22/10/2026).
+# IDs de WordPress (?p=ID) de las páginas y notas migradas.
+# MANUAL: esta sección se editó a mano (22/10/2026). NO la regenera ningún script del repo (no hay generador
+# en scripts/ ni en src/). Si algún día se regenera el archivo desde el export, esta sección debe preservarse.
 wordpress_ids:
   3: /politica-de-privacidad/
   560: /
