@@ -1,4 +1,4 @@
-"""Reglas fijas: 410 para /prize*, 404 para WordPress y cualquier .php, /health."""
+"""Reglas fijas: 410 para /prize* y las páginas excluidas, 404 para WordPress y cualquier .php, /health."""
 
 import pytest
 
@@ -10,6 +10,23 @@ import pytest
 def test_prize_responde_410(cliente, ruta):
     respuesta = cliente.get(ruta, follow_redirects=False)
     assert respuesta.status_code == 410
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    [
+        "/clientes",
+        "/clientes/",
+        "/hacete-socio/",
+        "/talleres/",
+        "/support-madygraf/",
+        "/Support-Madygraf/",
+    ],
+)
+def test_paginas_excluidas_responden_410_sin_redirigir(cliente, ruta):
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 410
+    assert "location" not in respuesta.headers
 
 
 @pytest.mark.parametrize(

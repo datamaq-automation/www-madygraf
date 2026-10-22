@@ -43,8 +43,8 @@ def test_data_por_defecto_arranca_y_sirve_inicio(cliente_real):
 
 
 @pytest.mark.parametrize("slug", PAGINAS_EXCLUIDAS)
-def test_paginas_pendientes_o_spam_no_se_publican(cliente_real, slug):
-    assert cliente_real.get(f"/{slug}/", follow_redirects=False).status_code == 404
+def test_paginas_excluidas_responden_410(cliente_real, slug):
+    assert cliente_real.get(f"/{slug}/", follow_redirects=False).status_code == 410
 
 
 def test_paginas_excluidas_no_estan_en_menu_ni_sitemap(cliente_real, contenido_real):
