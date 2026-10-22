@@ -52,6 +52,8 @@ def test_portada_completa_se_valida():
         {"botones": [{"titulo": "x", "enlace": "//otro-dominio.test/"}]},
         {"botones": [{"titulo": "x", "enlace": "/x/", "html": "<b>"}]},
         {"encabezado": ""},
+        {"video_url": "https://evil.test/x"},
+        {"video_url": "https://vimeo.com/145256972/../x"},
     ],
 )
 def test_portada_rechaza_valores_fuera_de_regla(campos):

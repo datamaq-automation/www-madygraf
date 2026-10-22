@@ -63,9 +63,10 @@ def test_carrusel_de_socios_tiene_los_veinte_logos_de_la_revision(inicio):
     assert len({s.imagen for s in socios}) == 20
 
 
-def test_portada_no_trae_enlaces_externos_ni_video(inicio):
+def test_unico_enlace_externo_es_el_video_del_negocio(inicio):
     texto = repr(inicio.portada.model_dump())
-    assert not re.search(r"https?://|vimeo|www\.", texto, re.IGNORECASE)
+    externos = re.findall(r"https?://[^'\"\s]+", texto)
+    assert externos == ["https://vimeo.com/145256972"]
 
 
 def test_cuerpo_de_inicio_conserva_los_tres_bloques_de_servicio(inicio):
@@ -81,3 +82,10 @@ def test_inicio_renderiza_portada_completa(cliente_real):
     assert html.count('class="portada-socios"') == 1
     assert html.count('<li><img src="/static/uploads/') == 20
     assert "style=" not in html
+
+
+def test_video_se_muestra_como_enlace_de_texto_sin_embed(cliente_real):
+    html = cliente_real.get("/").text
+    assert '<a href="https://vimeo.com/145256972" rel="noopener noreferrer">Ver video</a>' in html
+    assert "<iframe" not in html
+    assert "<script" not in html

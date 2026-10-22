@@ -53,3 +53,5 @@ body { overflow-x: hidden; overflow-x: clip; }
 .portada-botones { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .portada-boton { display: inline-block; padding: 0.75rem 1.25rem; border: 2px solid #ffffff; color: #ffffff; font-weight: 700; text-decoration: none; }
 .portada-boton:hover, .portada-boton:focus { background: #ffffff; color: #082a57; }
+.portada-video { margin: 0.75rem 0 0; }
+.portada-video a { color: #ffffff; font-weight: 700; }

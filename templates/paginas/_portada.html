@@ -9,6 +9,7 @@
       {% for frase in p.frases %}<p class="portada-carrusel__item">{{ frase }}</p>{% endfor %}
     </div>
     {% endif %}
+    {% if p.video_url %}<p class="portada-video"><a href="{{ p.video_url }}" rel="noopener noreferrer">{{ p.video_texto }}</a></p>{% endif %}
   </div>
 </section>
 {% if p.socios %}

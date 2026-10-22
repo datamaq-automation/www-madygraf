@@ -43,6 +43,7 @@ def normalizar_ruta(ruta: str) -> str:
 
 PATRON_IMAGEN_PORTADA = r"^/static/uploads/[A-Za-z0-9][A-Za-z0-9/._-]*$"
 PATRON_IMAGEN_PORTADA_OPCIONAL = r"^(|/static/uploads/[A-Za-z0-9][A-Za-z0-9/._-]*)$"
+PATRON_VIDEO_PORTADA = r"^(|https://vimeo\.com/[0-9]{1,20})$"
 
 
 def _imagen_sin_salir_de_uploads(valor: str) -> str:
@@ -91,6 +92,8 @@ class Portada(BaseModel):
     servicios_fondo: str = Field(
         default="", pattern=PATRON_IMAGEN_PORTADA_OPCIONAL, max_length=300
     )
+    video_url: str = Field(default="", pattern=PATRON_VIDEO_PORTADA, max_length=120)
+    video_texto: str = Field(default="Ver video", min_length=1, max_length=80)
     botones: list[BotonPortada] = Field(default_factory=list, max_length=12)
     socios: list[SocioPortada] = Field(default_factory=list, max_length=60)
 
