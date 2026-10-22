@@ -62,6 +62,17 @@ def registrar_rutas(
     def salud() -> dict[str, str]:
         return {"estado": "ok", "commit": commit}
 
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots() -> Response:
+        cuerpo = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Disallow: /prize*\n"
+            "\n"
+            f"Sitemap: {base_url}/sitemap.xml\n"
+        )
+        return Response(content=cuerpo, media_type="text/plain")
+
     @app.get("/sitemap.xml", include_in_schema=False)
     def sitemap() -> Response:
         cuerpo = plantillas.get_template("sitemap.xml").render(
