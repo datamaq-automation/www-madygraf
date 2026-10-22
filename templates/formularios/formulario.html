@@ -10,6 +10,7 @@
     <p class="aviso" role="alert">{{ mensaje_estado }}</p>
   {% endif %}
   <form method="post" action="{{ definicion.ruta }}" class="formulario">
+    <input type="hidden" name="{{ csrf_campo }}" value="{{ csrf_token }}">
     <div class="trampa" hidden>
       <label>No completar este campo
         <input type="text" name="url_sitio" value="" tabindex="-1" autocomplete="off">

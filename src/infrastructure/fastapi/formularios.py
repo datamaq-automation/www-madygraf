@@ -13,6 +13,12 @@ from pydantic import ValidationError
 from src.application.catalogo import Catalogo
 from src.application.formularios import Resultado, ServicioFormularios
 from src.domain.formularios import DEFINICIONES, DefinicionFormulario
+from src.infrastructure.fastapi.csrf import (
+    DURACION_COOKIE_SEGUNDOS,
+    NOMBRE_CAMPO,
+    NOMBRE_COOKIE,
+    ProtectorCsrf,
+)
 
 TAMANO_MAXIMO_CUERPO = 16_384
 CABECERAS_SIN_CACHE = {"Cache-Control": "no-store"}
@@ -31,6 +37,7 @@ def _render(
     catalogo: Catalogo,
     definicion: DefinicionFormulario,
     *,
+    csrf_token: str,
     estado: str | None = None,
     valores: dict[str, str] | None = None,
     errores: dict[str, str] | None = None,
@@ -46,6 +53,8 @@ def _render(
             "mensaje_estado": MENSAJES.get(estado or ""),
             "valores": valores or {},
             "errores": errores or {},
+            "csrf_token": csrf_token,
+            "csrf_campo": NOMBRE_CAMPO,
         },
         status_code=status,
         headers=CABECERAS_SIN_CACHE,
@@ -59,6 +68,7 @@ def _registrar(
     plantillas: Jinja2Templates,
     catalogo: Catalogo,
     habilitado: bool,
+    protector: ProtectorCsrf,
 ) -> None:
     if not habilitado:
         # Apagado por configuración: GET y POST responden 503 sin leer el cuerpo ni enviar nada.
@@ -76,13 +86,27 @@ def _registrar(
 
     async def mostrar(request: Request) -> Response:
         enviado = request.query_params.get("enviado") == "1"
-        return _render(
+        semilla = request.cookies.get(NOMBRE_COOKIE)
+        nueva = semilla is None
+        semilla = semilla or protector.nueva_semilla()
+        respuesta = _render(
             plantillas,
             request,
             catalogo,
             definicion,
+            csrf_token=protector.token(semilla),
             estado="enviado" if enviado else None,
         )
+        if nueva:
+            respuesta.set_cookie(
+                NOMBRE_COOKIE,
+                semilla,
+                max_age=DURACION_COOKIE_SEGUNDOS,
+                httponly=True,
+                samesite="strict",
+                path="/",
+            )
+        return respuesta
 
     async def recibir(request: Request) -> Response:
         try:
@@ -95,9 +119,15 @@ def _registrar(
         formulario = await request.form()
         valores = {k: v for k, v in formulario.multi_items() if isinstance(v, str)}
 
+        # CSRF: sin cookie de semilla o con un token que no corresponde, no se procesa nada.
+        semilla = request.cookies.get(NOMBRE_COOKIE)
+        if not protector.valido(semilla, valores.get(NOMBRE_CAMPO)):
+            return Response(status_code=403, headers=CABECERAS_SIN_CACHE)
+        csrf_token = protector.token(semilla or "")
+
         # Campo trampa: si un bot lo completa, respondemos como si hubiera salido bien.
         if valores.get("url_sitio", "").strip():
-            return _render(plantillas, request, catalogo, definicion, estado="enviado")
+            return _render(plantillas, request, catalogo, definicion, csrf_token=csrf_token, estado="enviado")
 
         entrada = {c.nombre: valores.get(c.nombre, "") for c in definicion.campos}
         try:
@@ -111,6 +141,7 @@ def _registrar(
                 request,
                 catalogo,
                 definicion,
+                csrf_token=csrf_token,
                 valores=valores,
                 errores=errores,
                 status=422,
@@ -132,6 +163,7 @@ def _registrar(
                 request,
                 catalogo,
                 definicion,
+                csrf_token=csrf_token,
                 estado="limite",
                 valores=valores,
                 status=429,
@@ -141,6 +173,7 @@ def _registrar(
             request,
             catalogo,
             definicion,
+            csrf_token=csrf_token,
             estado="fallo",
             valores=valores,
             status=503,
@@ -161,5 +194,6 @@ def registrar_formularios(
     catalogo: Catalogo,
     habilitados: bool,
 ) -> None:
+    protector = ProtectorCsrf()
     for definicion in DEFINICIONES:
-        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados)
+        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector)

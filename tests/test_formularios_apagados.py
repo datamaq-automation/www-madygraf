@@ -1,5 +1,7 @@
 """FORMULARIOS_HABILITADOS: apagado por defecto, valor inválido no arranca, y 503 con mantenimiento."""
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -49,7 +51,9 @@ def test_habilitados_sirve_el_formulario(settings, correo_apagado):
     encendidos = settings_para(settings.directorio_contenido, settings.archivo_redirecciones, formularios_habilitados=True)
     cliente = TestClient(create_app(encendidos, correo=correo_apagado, limitador=LimitadorPorIP()))
     assert cliente.get("/contacto/").status_code == 200
-    assert cliente.post("/contacto/", data=CONTACTO, follow_redirects=False).status_code == 303
+    pagina = cliente.get("/contacto/")
+    token = re.search(r'name="csrf_token" value="([^"]+)"', pagina.text).group(1)
+    assert cliente.post("/contacto/", data={**CONTACTO, "csrf_token": token}, follow_redirects=False).status_code == 303
     assert len(correo_apagado.enviados) == 1
 
 
