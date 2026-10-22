@@ -13,11 +13,13 @@ Marcas:
 - [ ] TODO-DUEÑO: nombre del usuario dedicado. Propuesto: `madygraf-app`. No usar el usuario
       de la cuenta (`i6000695`).
 - [ ] TODO-DUEÑO: ruta de instalación en el servidor. Plantilla: `RUTA_APP`.
-- [ ] TODO-VERIFICAR: que el hosting permita `mod_proxy` desde el `.htaccess` de la cuenta
-      (Panel Ferozo). Si no lo permite, este runbook no sirve tal como está.
-- [ ] TODO-DUEÑO: contenido pendiente. Política de privacidad (hoy 404), y las páginas
+- [x] `mod_proxy` y `mod_proxy_http` cargados en `/opt/apache` (confirmado por el dueño).
+- [x] Vhost `/opt/apache/conf/vhosts/madygraf.com.conf` existe (verificado por el dueño).
+- [x] Proxy: opción B (vhost `madygraf.com.conf`) elegida por el dueño. La A se descartó (ver sección 5).
+- [ ] TODO-DUEÑO: contenido pendiente. Política de privacidad (publicada como borrador con aviso;
+      falta revisión legal y completar los campos entre corchetes), y las páginas
       clientes, hacete-socio, talleres y support-madygraf (hoy 404 hasta confirmación).
-- [ ] TODO-DUEÑO: imágenes (`static/uploads/`) y `data/redirects.yml` sin commitear. Hasta
+- [ ] TODO-DUEÑO: `data/redirects.yml` sin commitear (las imágenes ya están commiteadas). Hasta
       que se commiteen, el sitio desplegado no tendrá sus imágenes ni las redirecciones.
 - [ ] TODO-DUEÑO: decisión sobre protección CSRF en formularios (hoy no hay).
 
@@ -91,21 +93,91 @@ WantedBy=multi-user.target
 - `--forwarded-allow-ips=127.0.0.1`: sólo confía en `X-Forwarded-For` del proxy local.
 - **No ejecutar** `systemctl enable` ni `start` hasta el paso 6 y el OK del dueño.
 
-## 5. Proxy desde el `.htaccess` de la cuenta (plantilla)
+## 5. Proxy hacia uvicorn: opción B elegida (vhost)
 
-Fragmento a agregar al `.htaccess` de la cuenta, **antes** de las reglas existentes:
+**Decisión del dueño:** opción **B**, el vhost `/opt/apache/conf/vhosts/madygraf.com.conf`.
+`mod_proxy` y `mod_proxy_http` están cargados en `/opt/apache` (confirmado por el dueño).
 
-```apache
-# Plantilla. Requiere mod_proxy y mod_proxy_http (TODO-VERIFICAR).
-RewriteEngine On
-RewriteCond %{HTTP_HOST} ^(www\.)?madygraf\.com$ [NC]
-RewriteRule ^(.*)$ http://127.0.0.1:8010/$1 [P,L,QSA]
+### Opción descartada: A (`.htaccess` de la cuenta)
+
+No se usa. Motivo, según el dueño: el `.htaccess` tiene `chattr +i` de la contención, y es el
+archivo que se comprometió. No se edita, no se copia ni se restaura desde esta sección.
+
+### Opción B: pasos del dueño (comandos exactos)
+
+Todos los comandos son de **root** en el servidor, y los corre el dueño. La unidad de la app
+tiene que estar arrancada (paso 7 de la sección 10) antes de tocar Apache.
+
+1. Respaldo del vhost, con fecha en el nombre:
+
+   ```bash
+   cp -p /opt/apache/conf/vhosts/madygraf.com.conf /opt/apache/conf/vhosts/madygraf.com.conf.bak-$(date +%Y%m%d-%H%M%S)
+   ls -l /opt/apache/conf/vhosts/ | grep madygraf
+   ```
+
+   Esperado: aparece el `.bak-AAAAMMDD-HHMMSS` con el mismo tamaño que el original.
+   Pegar de vuelta: la línea `ls` del respaldo.
+
+2. Editar `/opt/apache/conf/vhosts/madygraf.com.conf` y agregar **dentro del `<VirtualHost>`
+   de madygraf.com**:
+
+   ```apache
+   ProxyPreserveHost On
+   ProxyPass / http://127.0.0.1:8010/
+   ProxyPassReverse / http://127.0.0.1:8010/
+   ```
+
+3. Validar la sintaxis (no recargar todavía):
+
+   ```bash
+   /opt/apache/bin/httpd -t
+   ```
+
+   Esperado: `Syntax OK`. Si dice otra cosa, **no** recargar: ir al rollback.
+   Pegar de vuelta: la salida completa de `httpd -t`.
+
+4. Recargar sólo si el paso 3 dio `Syntax OK`:
+
+   ```bash
+   /opt/apache/bin/apachectl graceful
+   ```
+
+   Esperado: sin salida o sin error. `graceful` no corta las conexiones abiertas.
+
+5. Verificar desde la PC, con el sitio real:
+
+   ```bash
+   curl -4 -sI https://madygraf.com/ | head -1
+   curl -4 -sI https://madygraf.com/prize/x | head -1
+   curl -4 -sI https://juegoteca.madygraf.com/ | head -1
+   ```
+
+   Esperado: `200` en la portada, `410` en `/prize/x`, y los otros vhosts igual que antes.
+   Si la portada no da 200, o si algún otro vhost cambió, hacer el rollback **sin** más cambios.
+   Pegar de vuelta: las tres líneas.
+
+Riesgos de la opción B:
+- `ProxyPass /` tapa `Alias`, `RewriteRule` o `DocumentRoot` del vhost que atiendan rutas.
+  Revisar el vhost antes del paso 2.
+- Un error de configuración afecta **todos** los vhosts del servidor (juegoteca, xubio y vault).
+  `httpd -t` valida la sintaxis, no el comportamiento: por eso el paso 5 es obligatorio.
+- TODO-VERIFICAR: que el respaldo `.bak-…` no sea cargado por Apache. El `Include` del servidor
+  debe usar un patrón que no coincida con el nombre del respaldo. Lo confirma el dueño.
+- TODO-DUEÑO: confirmar con `!` que existen `/opt/apache/bin/httpd` y `/opt/apache/bin/apachectl`
+  y que `apachectl graceful` es el comando de recarga de este servidor.
+
+### Rollback de la opción B
+
+```bash
+cp -p /opt/apache/conf/vhosts/madygraf.com.conf.bak-AAAAMMDD-HHMMSS /opt/apache/conf/vhosts/madygraf.com.conf
+/opt/apache/bin/httpd -t
+/opt/apache/bin/apachectl graceful
+curl -4 -sI https://madygraf.com/ | head -1
 ```
 
-- Antes de tocar el `.htaccess`, guardar una copia del original (ver rollback).
-- `[P]` pasa la petición al backend; `[L]` corta las demás reglas; `QSA` conserva el query.
-- TODO-DUEÑO: si el sitio vivo debe quedar en 503 mientras tanto, dejar esa regla como estaba
-  hasta el paso 6.
+- Reemplazar `AAAAMMDD-HHMMSS` por el nombre del respaldo del paso 1.
+- Recargar sólo si `httpd -t` dio `Syntax OK`.
+- Esperado tras el rollback: la portada vuelve al estado anterior al cambio.
 
 ## 6. Pasos de despliegue (con OK del dueño)
 
@@ -114,7 +186,7 @@ RewriteRule ^(.*)$ http://127.0.0.1:8010/$1 [P,L,QSA]
 3. Crear `/etc/madygraf/madygraf.env` con los valores reales (secreto fuera del repo).
 4. Instalar la unidad, `systemctl daemon-reload`, y **luego** `systemctl start madygraf-web`.
 5. Verificar en el servidor: `curl -4 -sI http://127.0.0.1:8010/` → 200. Sin tráfico público todavía.
-6. Recién con OK: agregar el fragmento del paso 5 al `.htaccess` de la cuenta.
+6. Recién con OK: aplicar el proxy por vhost (opción B, sección 5).
 7. Verificar desde afuera: `curl -4 -sI https://madygraf.com/` → 200, y `/prize/x` → 410.
 8. Revisar logs: `journalctl -u madygraf-web -n 100`. No deben aparecer datos personales.
 
@@ -129,7 +201,8 @@ RewriteRule ^(.*)$ http://127.0.0.1:8010/$1 [P,L,QSA]
 
 ## 8. Rollback
 
-1. Restaurar el `.htaccess` original guardado en el paso 6 (quita el proxy).
+1. Quitar el proxy del vhost según la sección 5 (opción B): restaurar el `.bak-…`,
+   `httpd -t`, `apachectl graceful`.
 2. `systemctl stop madygraf-web` y `systemctl disable madygraf-web` si se habilitó.
 3. Verificar `curl -4 -sI https://madygraf.com/`. Si el sitio sigue caído, el problema es
    anterior a esta app: revisar con el dueño antes de tocar nada más.
@@ -137,7 +210,7 @@ RewriteRule ^(.*)$ http://127.0.0.1:8010/$1 [P,L,QSA]
 
 ## 9. Pendientes que este runbook no cierra
 
-- TODO-DUEÑO: reescritura de la política de privacidad.
+- TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
 - TODO-DUEÑO: HSTS. Lo pone el proxy, no la app.
 - TODO-DUEÑO: CSRF en formularios.
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
@@ -167,7 +240,11 @@ sha256sum madygraf-*.tar.gz
 - `git archive` empaqueta sólo lo commiteado: no entran `legacy/`, `venv/` ni `.env`.
 - **Pegar de vuelta:** la última línea de `ci.sh`, la salida del smoke y la línea de `sha256sum`.
 
-> TODO-DUEÑO: método para llevar el `.tar.gz` al servidor. El repo no tiene remoto.
+> Método de transferencia **elegido por el dueño: opción (a)**, sólo artefacto desde GitHub
+> Actions. El workflow `.github/workflows/paquete.yml` (disparo manual, sin secretos ni SSH)
+> arma el paquete con `scripts/ci.sh`, `git archive` y sha256, y lo deja como artefacto
+> descargable. **Sin SSH desde GitHub.** Subir el artefacto al servidor lo hace el dueño a mano.
+> TODO-DUEÑO: ruta exacta de la descarga del artefacto y cómo llega al servidor (el repo no tiene remoto).
 
 ### Paso 1 · En el servidor. Crear el usuario de servicio
 
@@ -287,24 +364,13 @@ SMOKE_SIN_SMTP=1 /opt/www-madygraf/scripts/smoke.sh http://127.0.0.1:8010
 - Si el smoke falla, parar. El sitio público no cambió: todavía no hay proxy.
 - **Pegar de vuelta:** `status` (5 líneas), la línea de `curl` y la salida del smoke.
 
-### Paso 8 · En el servidor. Proxy desde el `.htaccess` de la cuenta (con OK del dueño)
+### Paso 8 · En el servidor. Proxy por vhost (opción B, con OK del dueño)
 
-TODO-VERIFICAR: que el hosting permita `mod_proxy`. Antes de editar, guardar una copia:
+Pasos 1 a 5 de la sección 5, en ese orden: respaldo con fecha, edición del vhost,
+`/opt/apache/bin/httpd -t`, y `/opt/apache/bin/apachectl graceful` **sólo** con `Syntax OK`.
+La verificación con `curl` está en el paso 5 de la sección 5.
 
-```bash
-cp ~/.htaccess ~/.htaccess.antes-madygraf
-```
-
-Agregar el fragmento de la sección 5 **antes** de las reglas existentes. Luego:
-
-```bash
-curl -4 -sI https://madygraf.com/ | head -1
-curl -4 -sI https://madygraf.com/prize/x | head -1
-```
-
-- Esperado: `HTTP/2 200` (o `HTTP/1.1 200 OK`) en la portada y `410` en `/prize/x`.
-- Si la portada no responde 200, hacer el rollback de abajo **sin** más cambios.
-- **Pegar de vuelta:** las dos líneas de `curl`.
+- **Pegar de vuelta:** la línea `ls` del respaldo, la salida de `httpd -t` y las tres líneas de `curl`.
 
 ### Paso 9 · Después de publicar. Arranque al reinicio (opcional, con OK)
 
@@ -316,13 +382,8 @@ sudo systemctl enable madygraf-web
 
 ### Rollback (en cualquier paso)
 
-1. Restaurar el `.htaccess` original:
-
-   ```bash
-   cp ~/.htaccess.antes-madygraf ~/.htaccess
-   ```
-
-   Esto quita el proxy y deja la cuenta como estaba.
+1. Quitar el proxy del vhost: rollback de la sección 5 (restaurar el `.bak-…`, `httpd -t`,
+   `apachectl graceful`). Esto deja el vhost como estaba antes del cambio.
 2. Parar la app:
 
    ```bash
