@@ -142,3 +142,196 @@ RewriteRule ^(.*)$ http://127.0.0.1:8010/$1 [P,L,QSA]
 - TODO-DUEÑO: CSRF en formularios.
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
+
+## 10. Ejecución por el dueño
+
+Esta sección la ejecuta el **dueño**, paso a paso, sobre el servidor. Ninguna sesión de
+Claude entra al VPS. En cada paso hay: el comando, el resultado esperado y **qué pegar de
+vuelta**. Si un resultado no coincide, no seguir: pegar la salida y parar.
+
+Convenciones: ruta de la app `/opt/www-madygraf`, usuario de servicio `madygraf-app`. Ningún
+comando de esta sección escribe secretos. **SMTP queda fuera** mientras los formularios estén
+apagados (`FORMULARIOS_HABILITADOS=false`).
+
+### Paso 0 · En la PC (repo local). Verificar y empaquetar lo commiteado
+
+```bash
+cd /home/agustin/proyectos_software/mady/www-madygraf
+scripts/ci.sh
+SMOKE_SIN_SMTP=1 scripts/smoke.sh http://127.0.0.1:8010   # requiere uvicorn local en 8010
+git archive --format=tar.gz -o madygraf-$(git rev-parse --short HEAD).tar.gz HEAD
+sha256sum madygraf-*.tar.gz
+```
+
+- Esperado: `ci.sh` termina con `== CI local OK`; el smoke termina con `SMOKE OK`.
+- `git archive` empaqueta sólo lo commiteado: no entran `legacy/`, `venv/` ni `.env`.
+- **Pegar de vuelta:** la última línea de `ci.sh`, la salida del smoke y la línea de `sha256sum`.
+
+> TODO-DUEÑO: método para llevar el `.tar.gz` al servidor. El repo no tiene remoto.
+
+### Paso 1 · En el servidor. Crear el usuario de servicio
+
+```bash
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin madygraf-app
+id madygraf-app
+```
+
+- Esperado: `useradd` sin salida. `id` muestra `uid=` y `gid=` de `madygraf-app`.
+- Si ya existe, `useradd` falla con "already exists": pegar el error y no seguir.
+- **Pegar de vuelta:** la salida de `id madygraf-app`.
+
+### Paso 2 · En el servidor. Verificar el paquete y desplegar el código
+
+```bash
+sudo install -d -o root -g root -m 0755 /opt/www-madygraf
+cd /tmp
+echo "HASH_ESPERADO  madygraf-<hash>.tar.gz" | sha256sum -c -
+sudo tar -xzf /tmp/madygraf-<hash>.tar.gz -C /opt/www-madygraf
+ls /opt/www-madygraf
+```
+
+- Esperado: `sha256sum -c` dice `OK`. `ls` muestra `src`, `data`, `templates`, `static`,
+  `scripts`, `requirements.txt`, `pytest.ini`.
+- Si el hash no da `OK`, **no** desplegar: borrar el tar y volver a empaquetar en la PC.
+- **Pegar de vuelta:** la línea `OK` de `sha256sum` y la salida de `ls`.
+
+### Paso 3 · En el servidor. Crear el entorno virtual con las dependencias
+
+```bash
+python3 --version
+sudo python3 -m venv /opt/www-madygraf/venv
+sudo /opt/www-madygraf/venv/bin/pip install -r /opt/www-madygraf/requirements.txt
+```
+
+- TODO-VERIFICAR: la app está probada con Python 3.12 (`requirements.txt` pinneado). Si
+  `python3 --version` no da 3.12.x, no seguir y avisar.
+- Esperado: `pip` termina con `Successfully installed ...`.
+- **Pegar de vuelta:** la salida de `python3 --version` y las últimas 3 líneas de `pip`.
+
+### Paso 4 · En el servidor. Permisos del código (sólo lectura para la app)
+
+```bash
+sudo chown -R root:root /opt/www-madygraf
+sudo chmod -R a+rX /opt/www-madygraf
+```
+
+- Esperado: sin salida. La app no escribe en disco, así que no necesita permiso de escritura.
+- **Pegar de vuelta:** "sin salida" o el error exacto.
+
+### Paso 5 · En el servidor. Archivo de entorno (sin secretos, formularios apagados)
+
+Crear `/etc/madygraf/madygraf.env` con exactamente estas dos líneas:
+
+```
+SITE_BASE_URL=https://madygraf.com
+FORMULARIOS_HABILITADOS=false
+```
+
+```bash
+sudo install -d -o root -g madygraf-app -m 0750 /etc/madygraf
+sudo chown root:madygraf-app /etc/madygraf/madygraf.env
+sudo chmod 0640 /etc/madygraf/madygraf.env
+sudo ls -l /etc/madygraf/
+```
+
+- Esperado: `ls -l` muestra `-rw-r----- root madygraf-app madygraf.env`.
+- Este archivo **no** tiene SMTP: con los formularios apagados no hace falta.
+- **Pegar de vuelta:** la salida de `ls -l /etc/madygraf/`. No pegar el contenido del archivo.
+
+### Paso 6 · En el servidor. Instalar la unidad systemd (sin activar)
+
+Crear `/etc/systemd/system/madygraf-web.service` con este contenido:
+
+```ini
+[Unit]
+Description=Madygraf web (FastAPI, uvicorn en loopback)
+After=network.target
+
+[Service]
+User=madygraf-app
+Group=madygraf-app
+WorkingDirectory=/opt/www-madygraf
+EnvironmentFile=/etc/madygraf/madygraf.env
+ExecStart=/opt/www-madygraf/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+systemctl cat madygraf-web --no-pager | head -3
+```
+
+- Esperado: `daemon-reload` sin salida. `systemctl cat` muestra la primera línea
+  `# /etc/systemd/system/madygraf-web.service`.
+- **No** ejecutar `enable` ni `start` todavía.
+- **Pegar de vuelta:** la salida de `systemctl cat`.
+
+### Paso 7 · En el servidor. Arrancar sólo en loopback y verificar
+
+```bash
+sudo systemctl start madygraf-web
+sudo systemctl status madygraf-web --no-pager -n 5
+curl -4 -sI http://127.0.0.1:8010/ | head -1
+SMOKE_SIN_SMTP=1 /opt/www-madygraf/scripts/smoke.sh http://127.0.0.1:8010
+```
+
+- Esperado: `status` muestra `active (running)`. `curl` muestra `HTTP/1.1 200 OK`.
+  El smoke termina con `SMOKE OK` (con formularios apagados, `/contacto/` debe dar 503).
+- Si el smoke falla, parar. El sitio público no cambió: todavía no hay proxy.
+- **Pegar de vuelta:** `status` (5 líneas), la línea de `curl` y la salida del smoke.
+
+### Paso 8 · En el servidor. Proxy desde el `.htaccess` de la cuenta (con OK del dueño)
+
+TODO-VERIFICAR: que el hosting permita `mod_proxy`. Antes de editar, guardar una copia:
+
+```bash
+cp ~/.htaccess ~/.htaccess.antes-madygraf
+```
+
+Agregar el fragmento de la sección 5 **antes** de las reglas existentes. Luego:
+
+```bash
+curl -4 -sI https://madygraf.com/ | head -1
+curl -4 -sI https://madygraf.com/prize/x | head -1
+```
+
+- Esperado: `HTTP/2 200` (o `HTTP/1.1 200 OK`) en la portada y `410` en `/prize/x`.
+- Si la portada no responde 200, hacer el rollback de abajo **sin** más cambios.
+- **Pegar de vuelta:** las dos líneas de `curl`.
+
+### Paso 9 · Después de publicar. Arranque al reinicio (opcional, con OK)
+
+```bash
+sudo systemctl enable madygraf-web
+```
+
+- Esperado: `Created symlink ...`. Pegar esa línea.
+
+### Rollback (en cualquier paso)
+
+1. Restaurar el `.htaccess` original:
+
+   ```bash
+   cp ~/.htaccess.antes-madygraf ~/.htaccess
+   ```
+
+   Esto quita el proxy y deja la cuenta como estaba.
+2. Parar la app:
+
+   ```bash
+   sudo systemctl stop madygraf-web
+   sudo systemctl disable madygraf-web
+   ```
+3. Verificar: `curl -4 -sI https://madygraf.com/ | head -1`. Pegar la línea.
+4. No borrar `/opt/www-madygraf` ni `/etc/madygraf/`: quedan para diagnóstico.
+
+### Qué pegar de vuelta (resumen)
+
+Por paso, lo indicado arriba. Nunca pegar `madygraf.env` ni `~/.htaccess` completos.
