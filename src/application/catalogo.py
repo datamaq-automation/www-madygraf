@@ -68,6 +68,11 @@ class Catalogo:
         self._redirecciones = {
             normalizar_ruta(r.desde): r.hacia for r in redirecciones.redirecciones
         }
+        self._ids_wordpress = dict(redirecciones.wordpress_ids)
+
+    def destino_por_id_wordpress(self, id_wp: int) -> str | None:
+        """Destino de `?p=ID` de WordPress, o None si el ID no se migró."""
+        return self._ids_wordpress.get(id_wp)
 
     def resolver(self, ruta: str) -> Resolucion:
         limpia = PATRON_VARIAS_BARRAS.sub("/", ruta) or "/"

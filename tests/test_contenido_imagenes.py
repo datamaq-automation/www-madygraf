@@ -24,7 +24,8 @@ def test_redirecciones_viejas_de_imagenes_apuntan_a_archivos_existentes():
 
     datos = yaml.safe_load((RAIZ / "data" / "redirects.yml").read_text(encoding="utf-8"))
     for entrada in datos["redirecciones"]:
-        assert (RAIZ / entrada["hacia"].lstrip("/")).is_file(), entrada["hacia"]
+        if entrada["hacia"].startswith("/static/"):
+            assert (RAIZ / entrada["hacia"].lstrip("/")).is_file(), entrada["hacia"]
 
 
 def _imagenes_de_portadas():

@@ -13,8 +13,8 @@ from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
 FORMULARIOS_RUTAS = {"/contacto/", "/cotizacion/", "/emergencia/"}
+# politica-privacidad no está acá: su URL vieja es un 301 a politica-de-privacidad (ver test_redirecciones_wordpress).
 PAGINAS_EXCLUIDAS = [
-    "politica-privacidad",
     "clientes",
     "hacete-socio",
     "talleres",

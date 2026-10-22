@@ -184,6 +184,8 @@ class ArchivoRedirecciones(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     redirecciones: list[Redireccion] = Field(default_factory=list)
+    # IDs de WordPress (?p=ID) → ruta nueva. Solo para los enlaces viejos con query.
+    wordpress_ids: dict[int, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _sin_duplicados(self) -> Self:

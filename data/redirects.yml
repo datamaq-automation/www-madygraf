@@ -256,3 +256,29 @@ redirecciones:
   hacia: /static/uploads/2017/07/Ley_14929.pdf
 - desde: /site/wp-content/uploads/2017/07/Ley_14929.pdf
   hacia: /static/uploads/2017/07/Ley_14929.pdf
+# Agregado a mano (22/10/2026): rutas de WordPress que cambiaron de nombre o de punto de entrada.
+- desde: /politica-privacidad/
+  hacia: /politica-de-privacidad/
+- desde: /wp-sitemap.xml
+  hacia: /sitemap.xml
+
+# IDs de WordPress (?p=ID) de las páginas y notas migradas. Agregado a mano (22/10/2026).
+wordpress_ids:
+  3: /politica-de-privacidad/
+  560: /
+  595: /contactenos/
+  607: /servicios/
+  690: /tecnologia/
+  706: /preimpresion/
+  717: /impresion/
+  732: /encuadernacion/
+  735: /logistica/
+  738: /almacenamiento-de-papel/
+  740: /control-de-calidad/
+  789: /trayectoria/
+  797: /quienes-somos/
+  992: /novedades/
+  980: /wendy-goldman-detras-de-cada-trabajador-hay-una-familia/
+  1008: /un-anticapitalismo-del-siglo-xxi/
+  1036: /expropiacion-rr-donnelley-sesion-propiedad-cooperativa-madygraf-ltda/
+  1045: /catalogo-20172018/

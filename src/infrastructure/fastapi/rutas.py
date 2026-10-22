@@ -75,6 +75,11 @@ def registrar_rutas(
             adjunto = _adjunto(request.url.path, directorio_adjuntos)
             if adjunto is not None:
                 return FileResponse(adjunto)
+            id_wp = request.query_params.get("p", "")
+            if id_wp.isdigit():
+                destino = catalogo.destino_por_id_wordpress(int(id_wp))
+                if destino is not None:
+                    return RedirectResponse(destino, status_code=301)
         resolucion = catalogo.resolver(request.url.path)
 
         if resolucion.tipo is TipoResolucion.GONE:
