@@ -24,3 +24,11 @@ Reglas propias:
 - No se commitea `legacy/` (material crudo del sitio viejo), `.env` ni credenciales.
 - Tests: `./venv/bin/python -m pytest` desde la raíz del subrepo.
 - CI local: `./scripts/ci.sh` corre ruff (si está configurado) y pytest; sale con 0 solo si todo pasa.
+
+## Canal de comunicación
+
+- El dueño habla solo con la sesión orquestadora.
+- Los nombres de sesión son dinámicos: no se asumen. Para encontrar a la orquestadora, usar `ListAgents` y tomar el nombre de la fila cuyo directorio es `/home/agustin/proyectos_software/mady` (sin subcarpeta).
+- Esta sesión reporta solo a la orquestadora con `SendMessage`, usando ese nombre. No le escribe al dueño.
+- Si necesita una decisión del dueño, la pide en su resumen a la orquestadora, que se la traslada.
+- Fuente: `docs/specs/00-transversal.md` §1.1 del repo padre.
