@@ -294,7 +294,7 @@ ls /opt/www-madygraf
 python3.12 --version
 sudo python3.12 -m venv /opt/www-madygraf/venv
 sudo /opt/www-madygraf/venv/bin/python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
-sudo /opt/www-madygraf/venv/bin/pip install -r /opt/www-madygraf/requirements.txt
+sudo /opt/www-madygraf/venv/bin/pip install --only-binary=:all: --require-hashes -r /opt/www-madygraf/requirements.txt
 ```
 
 - El servidor es AlmaLinux 8.10. Su `python3` del sistema es 3.6.8; el Python de la app es
