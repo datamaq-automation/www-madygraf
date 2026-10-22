@@ -41,6 +41,72 @@ def normalizar_ruta(ruta: str) -> str:
     return ruta
 
 
+PATRON_IMAGEN_PORTADA = r"^/static/uploads/[A-Za-z0-9][A-Za-z0-9/._-]*$"
+PATRON_IMAGEN_PORTADA_OPCIONAL = r"^(|/static/uploads/[A-Za-z0-9][A-Za-z0-9/._-]*)$"
+
+
+def _imagen_sin_salir_de_uploads(valor: str) -> str:
+    if ".." in valor:
+        raise ValueError("ruta de imagen no permitida")
+    return valor
+
+
+class BotonPortada(BaseModel):
+    """Botón de servicio de la portada: texto visible y destino interno."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    titulo: str = Field(min_length=1, max_length=80)
+    enlace: str = Field(pattern=PATRON_RUTA, max_length=300)
+
+
+class SocioPortada(BaseModel):
+    """Logo de cliente o socio que se muestra en el carrusel de la portada."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    imagen: str = Field(pattern=PATRON_IMAGEN_PORTADA, max_length=300)
+    alt: str = Field(min_length=1, max_length=120)
+
+    @field_validator("imagen")
+    @classmethod
+    def _imagen_permitida(cls, valor: str) -> str:
+        return _imagen_sin_salir_de_uploads(valor)
+
+
+class Portada(BaseModel):
+    """Bloques de la portada de inicio: se renderizan antes del cuerpo markdown.
+
+    `frases` es el encabezado rotativo (máximo tres, una por posición del CSS).
+    Todas las imágenes viven bajo /static/uploads/. Ningún campo es HTML.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    encabezado: str = Field(min_length=1, max_length=120)
+    frases: list[str] = Field(default_factory=list, max_length=3)
+    fondo: str = Field(default="", pattern=PATRON_IMAGEN_PORTADA_OPCIONAL, max_length=300)
+    servicios_titulo: str = Field(default="", max_length=120)
+    servicios_texto: str = Field(default="", max_length=300)
+    servicios_fondo: str = Field(
+        default="", pattern=PATRON_IMAGEN_PORTADA_OPCIONAL, max_length=300
+    )
+    botones: list[BotonPortada] = Field(default_factory=list, max_length=12)
+    socios: list[SocioPortada] = Field(default_factory=list, max_length=60)
+
+    @field_validator("fondo", "servicios_fondo")
+    @classmethod
+    def _fondo_sin_salir_de_uploads(cls, valor: str) -> str:
+        return _imagen_sin_salir_de_uploads(valor)
+
+    @field_validator("frases")
+    @classmethod
+    def _frases_no_vacias(cls, valor: list[str]) -> list[str]:
+        if any(not f.strip() or len(f) > 120 for f in valor):
+            raise ValueError("frase de carrusel vacía o demasiado larga")
+        return valor
+
+
 class Pagina(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -54,6 +120,7 @@ class Pagina(BaseModel):
     en_menu: bool = False
     en_pie: bool = False
     orden: int = Field(default=0, ge=0, le=999)
+    portada: Portada | None = None
 
     @field_validator("slug")
     @classmethod
