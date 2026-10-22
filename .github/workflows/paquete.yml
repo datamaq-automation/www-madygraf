@@ -1,0 +1,43 @@
+# Arma el paquete de despliegue como artefacto descargable. Solo se dispara a mano.
+# No tiene secretos, no usa SSH y no despliega nada: el envío al servidor lo decide el dueño.
+name: paquete
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paquete:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Clonar el repo
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias pinneadas
+        run: python -m pip install -r requirements.txt
+
+      - name: CI local (ruff si aplica, pytest)
+        run: ./scripts/ci.sh
+
+      - name: Empaquetar lo commiteado y calcular sha256
+        run: |
+          git archive --format=tar.gz -o "madygraf-${GITHUB_SHA::7}.tar.gz" HEAD
+          sha256sum "madygraf-${GITHUB_SHA::7}.tar.gz" > "madygraf-${GITHUB_SHA::7}.tar.gz.sha256"
+          cat "madygraf-${GITHUB_SHA::7}.tar.gz.sha256"
+
+      - name: Subir el artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: madygraf-paquete-${{ github.sha }}
+          path: |
+            madygraf-*.tar.gz
+            madygraf-*.tar.gz.sha256
+          retention-days: 14
+          if-no-files-found: error
