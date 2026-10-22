@@ -110,6 +110,12 @@ class Catalogo:
             key=lambda p: (p.orden, p.slug),
         )
 
+    def paginas_en_pie(self) -> list[Pagina]:
+        return sorted(
+            (p for p in self._paginas.values() if p.en_pie and not p.inicio),
+            key=lambda p: (p.orden, p.slug),
+        )
+
     def notas_publicadas(self) -> list[Nota]:
         return sorted(self._notas.values(), key=lambda n: n.fecha, reverse=True)
 

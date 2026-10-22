@@ -3,7 +3,6 @@
 Estos tests leen data/, no tests/fixtures: el contenido real no entra en fixtures.
 """
 
-
 import re
 
 import pytest
@@ -14,9 +13,15 @@ from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
 FORMULARIOS_RUTAS = {"/contacto/", "/cotizacion/", "/emergencia/"}
-PAGINAS_EXCLUIDAS = ["politica-privacidad", "clientes", "hacete-socio", "talleres", "support-madygraf"]
+PAGINAS_EXCLUIDAS = [
+    "politica-privacidad",
+    "clientes",
+    "hacete-socio",
+    "talleres",
+    "support-madygraf",
+]
 MARCAS_PROHIBIDAS = re.compile(
-    r"<|>|https?://|www\.|display\s*:|casino|apuest|jetsetspin|jotform|paypal|mpago|"
+    r"<[a-zA-Z/!]|https?://|www\.|display\s*:|casino|apuest|jetsetspin|jotform|paypal|mpago|"
     r"facebook|vimeo|javascript:|data:",
     re.IGNORECASE,
 )
@@ -56,18 +61,27 @@ def test_paginas_excluidas_no_estan_en_menu_ni_sitemap(cliente_real, contenido_r
 def test_menu_tiene_los_seis_items_publicados_del_sitio_viejo(contenido_real):
     en_menu = sorted((p.orden, p.slug) for p in contenido_real.paginas if p.en_menu)
     assert [slug for _, slug in en_menu] == [
-        "quienes-somos", "trayectoria", "preimpresion", "tecnologia", "novedades", "contactenos",
+        "quienes-somos",
+        "trayectoria",
+        "preimpresion",
+        "tecnologia",
+        "novedades",
+        "contactenos",
     ]
 
 
 def test_ningun_texto_publicado_trae_marcas_de_spam_o_html(contenido_real):
-    textos = [p.cuerpo for p in contenido_real.paginas] + [n.cuerpo for n in contenido_real.notas]
+    textos = [p.cuerpo for p in contenido_real.paginas] + [
+        n.cuerpo for n in contenido_real.notas
+    ]
     for texto in textos:
         assert not MARCAS_PROHIBIDAS.search(texto), MARCAS_PROHIBIDAS.search(texto)
 
 
 def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
-    textos = [p.cuerpo for p in contenido_real.paginas] + [n.cuerpo for n in contenido_real.notas]
+    textos = [p.cuerpo for p in contenido_real.paginas] + [
+        n.cuerpo for n in contenido_real.notas
+    ]
     destinos = {m for t in textos for m in re.findall(r"\]\((/[^)]*)\)", t)}
     assert destinos, "debería haber enlaces internos"
     for destino in destinos:
@@ -75,9 +89,30 @@ def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
             continue  # archivos estáticos: los verifica tests/test_contenido_imagenes.py
         if destino in FORMULARIOS_RUTAS:
             # Por defecto los formularios están apagados (FORMULARIOS_HABILITADOS=false).
-            assert cliente_real.get(destino, follow_redirects=False).status_code == 503, destino
+            assert (
+                cliente_real.get(destino, follow_redirects=False).status_code == 503
+            ), destino
             continue
-        assert cliente_real.get(destino, follow_redirects=False).status_code in (200, 301), destino
+        assert cliente_real.get(destino, follow_redirects=False).status_code in (
+            200,
+            301,
+        ), destino
+
+
+def test_politica_de_privacidad_es_borrador_visible_y_esta_en_el_pie(cliente_real):
+    respuesta = cliente_real.get("/politica-de-privacidad/", follow_redirects=False)
+    assert respuesta.status_code == 200
+    assert "BORRADOR PENDIENTE DE REVISIÓN LEGAL" in respuesta.text
+    assert "[RAZÓN SOCIAL]" in respuesta.text
+    pie = cliente_real.get("/", follow_redirects=False).text
+    assert 'href="/politica-de-privacidad/"' in pie.split('<footer class="pie">')[1]
+
+
+def test_politica_de_privacidad_no_esta_en_el_menu_principal(contenido_real):
+    pagina = next(
+        p for p in contenido_real.paginas if p.slug == "politica-de-privacidad"
+    )
+    assert pagina.en_pie and not pagina.en_menu
 
 
 def test_notas_viven_en_la_raiz(cliente_real, contenido_real):

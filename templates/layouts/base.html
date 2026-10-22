@@ -22,6 +22,13 @@
     {% block contenido %}{% endblock %}
   </main>
   <footer class="pie">
+    <nav aria-label="Pie">
+      <ul>
+        {% for item in pie %}
+        <li><a href="/{{ item.slug }}/">{{ item.titulo }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
     <p>Madygraf</p>
   </footer>
 </body>

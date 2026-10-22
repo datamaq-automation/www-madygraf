@@ -35,6 +35,9 @@ def create_app(
         openapi_url=None,
     )
     plantillas = Jinja2Templates(directory=str(settings.directorio_plantillas))
+    # El catálogo no cambia después del arranque: menú y pie son globales de las plantillas.
+    plantillas.env.globals["menu"] = catalogo.paginas_en_menu()
+    plantillas.env.globals["pie"] = catalogo.paginas_en_pie()
 
     app.mount(
         "/static",

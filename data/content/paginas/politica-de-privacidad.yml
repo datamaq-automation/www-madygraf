@@ -1,0 +1,52 @@
+slug: politica-de-privacidad
+titulo: Política de privacidad
+descripcion: Cómo tratamos los datos personales que se envían por los formularios del sitio.
+publicado: true
+en_pie: true
+orden: 1
+cuerpo: |
+  > **BORRADOR PENDIENTE DE REVISIÓN LEGAL.** Este texto no es la política de privacidad definitiva. Los campos entre corchetes deben completarse con los datos reales de Madygraf, y un profesional matriculado debe revisarlo antes de publicarlo como definitivo.
+
+  ## 1. Responsable del tratamiento
+
+  [RAZÓN SOCIAL], con domicilio en [DOMICILIO] (en adelante, "Madygraf"). Contacto para consultas sobre datos personales: [EMAIL DE CONTACTO].
+
+  ## 2. Qué datos recolectamos
+
+  Solo recolectamos los datos que la persona nos envía voluntariamente a través de los formularios del sitio:
+
+  - **Formulario de contacto:** nombre, correo electrónico, teléfono (opcional) y el mensaje.
+  - **Formulario de cotización:** nombre, correo electrónico, empresa (opcional), teléfono (opcional) y el detalle del pedido.
+  - **Formulario de emergencia:** nombre, teléfono y la descripción de la consulta.
+
+  Además, el servidor puede registrar datos técnicos mínimos, como la dirección IP, para proteger el sitio contra abusos. No registramos esos datos en los mensajes que se envían.
+
+  ## 3. Para qué usamos los datos
+
+  Solo para responder la consulta o el pedido que la persona envió. No los usamos para publicidad ni los cedemos a terceros, salvo obligación legal.
+
+  ## 4. Cómo los enviamos
+
+  Los mensajes se envían por correo electrónico a casillas internas de Madygraf. El sitio **no guarda** en su base de datos los mensajes de los formularios.
+
+  ## 5. Plazo de conservación
+
+  Los mensajes se conservan en las casillas de correo de Madygraf el tiempo necesario para atender la consulta, y luego se eliminan. [COMPLETAR: plazo concreto].
+
+  ## 6. Seguridad
+
+  Aplicamos medidas técnicas razonables: conexión cifrada (HTTPS), límite de envíos por dirección IP y no almacenamiento de los mensajes en el sitio. Ningún sistema es completamente seguro, por lo que no podemos garantizar la seguridad absoluta de la información transmitida por internet.
+
+  ## 7. Derechos de la persona titular
+
+  De acuerdo con la Ley 25.326 de Protección de los Datos Personales (Argentina), podés solicitar en cualquier momento el acceso, la rectificación o la supresión de tus datos personales escribiendo a [EMAIL DE CONTACTO]. Podés también acudir a la Agencia de Acceso a la Información Pública, órgano de control de la ley, en caso de no obtener respuesta satisfactoria.
+
+  ## 8. Cookies y servicios de terceros
+
+  [COMPLETAR: si el sitio usa cookies o servicios de terceros como analítica o publicidad, describirlos aquí. Si no los usa, dejar esta sección en "El sitio no utiliza cookies de seguimiento".]
+
+  ## 9. Cambios en esta política
+
+  Podemos actualizar esta política. La versión vigente es la publicada en esta página.
+
+  **Fecha de última actualización:** [COMPLETAR]

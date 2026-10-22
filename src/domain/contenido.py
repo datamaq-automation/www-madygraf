@@ -52,6 +52,7 @@ class Pagina(BaseModel):
     publicado: bool = True
     inicio: bool = False
     en_menu: bool = False
+    en_pie: bool = False
     orden: int = Field(default=0, ge=0, le=999)
 
     @field_validator("slug")
