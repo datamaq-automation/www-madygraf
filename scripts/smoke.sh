@@ -12,6 +12,16 @@ case "$BASE" in
   *) echo "Solo se admite localhost: $BASE" >&2; exit 2 ;;
 esac
 
+# SMOKE_HOST (opcional): se manda como cabecera Host, para probar el sitio por su dominio
+# detrás del proxy (p. ej. SMOKE_HOST=madygraf.com contra 127.0.0.1:8010).
+cabeceras=()
+if [[ -n "${SMOKE_HOST:-}" ]]; then
+  if ! [[ "$SMOKE_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+    echo "SMOKE_HOST inválido (solo letras, números, puntos y guiones): $SMOKE_HOST" >&2
+    exit 2
+  fi
+  cabeceras=(-H "Host: $SMOKE_HOST")
+fi
 # El POST de formulario sin SMTP responde 503. Si el servidor SÍ tiene SMTP, el POST
 # enviaría un correo real. Por eso sólo se corre con SMOKE_SIN_SMTP=1, declarado a mano.
 if [[ "${SMOKE_SIN_SMTP:-0}" != "1" ]]; then
@@ -34,9 +44,9 @@ verificar() {
   local metodo="$1" ruta="$2" esperado="$3" datos="${4:-}"
   local obtenido
   if [[ "$metodo" == "POST" ]]; then
-    obtenido=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST --data "$datos" "$BASE$ruta")
+    obtenido=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 ${cabeceras[@]+"${cabeceras[@]}"} -X POST --data "$datos" "$BASE$ruta")
   else
-    obtenido=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE$ruta")
+    obtenido=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 ${cabeceras[@]+"${cabeceras[@]}"} "$BASE$ruta")
   fi
   if [[ "$obtenido" == "$esperado" ]]; then
     echo "OK     $metodo $ruta -> $obtenido"
