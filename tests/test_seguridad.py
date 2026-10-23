@@ -28,6 +28,7 @@ CABECERAS_UNICAS = [
     "x-content-type-options",
     "referrer-policy",
     "content-security-policy",
+    "permissions-policy",
 ]
 
 
