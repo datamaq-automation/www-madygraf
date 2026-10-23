@@ -104,6 +104,22 @@ WantedBy=multi-user.target
 No se usa. Motivo, según el dueño: el `.htaccess` tiene `chattr +i` de la contención, y es el
 archivo que se comprometió. No se edita, no se copia ni se restaura desde esta sección.
 
+### Cabeceras de seguridad: una sola fuente
+
+La app manda estas cinco cabeceras, una vez por respuesta (`src/infrastructure/fastapi/cabeceras.py`):
+
+- `Content-Security-Policy`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+- `Permissions-Policy`
+
+La app **no** manda `Strict-Transport-Security`. HSTS lo pone solo Apache.
+
+En el vhost que se aplique, Apache **quita** solo cuatro de ellas (`Header unset`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. Esas cuatro son las que la propuesta de Apache repetiría. `Content-Security-Policy` **no** se quita: Apache no la toca, y quitarla dejaría la página sin CSP. Apache **deja** HSTS con `max-age=300`, que solo él pone. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta con esas cuatro líneas. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
+
+Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las cinco de la app debe aparecer una vez, y `Strict-Transport-Security` también una vez (la pone Apache).
+
 ### Opción B: pasos del dueño (comandos exactos)
 
 Todos los comandos son de **root** en el servidor, y los corre el dueño. La unidad de la app
