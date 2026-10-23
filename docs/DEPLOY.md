@@ -106,7 +106,19 @@ archivo que se comprometió. No se edita, no se copia ni se restaura desde esta 
 
 ### Cabeceras de seguridad: una sola fuente
 
-La app es la única fuente de `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Content-Security-Policy` (`src/infrastructure/fastapi/cabeceras.py`), una vez por respuesta. El vhost **no** debe agregar esas cabeceras. Si Apache las manda también, la respuesta trae dos valores. Para verificarlo: `curl -sI https://madygraf.com/ | grep -i -E 'x-frame|x-content-type'`, que debe mostrar una línea de cada una. Si aparecen duplicadas, quitar esas directivas de Apache (`Header set`, `Header always set` o `Header add`). Ese cambio es en el servidor: requiere OK previo del dueño.
+La app manda estas cinco cabeceras, una vez por respuesta (`src/infrastructure/fastapi/cabeceras.py`):
+
+- `Content-Security-Policy`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`
+- `Permissions-Policy`
+
+La app **no** manda `Strict-Transport-Security`. HSTS lo pone solo Apache.
+
+En el vhost que se aplique, Apache **quita** esas cinco (`Header unset`) y **deja** HSTS con `max-age=300`. Así no hay valores repetidos. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta sin quitar esas cinco. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
+
+Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las cinco debe aparecer una vez (las manda la app), y `Strict-Transport-Security` también una vez (la pone Apache).
 
 ### Opción B: pasos del dueño (comandos exactos)
 
