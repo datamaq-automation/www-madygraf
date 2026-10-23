@@ -104,6 +104,10 @@ WantedBy=multi-user.target
 No se usa. Motivo, según el dueño: el `.htaccess` tiene `chattr +i` de la contención, y es el
 archivo que se comprometió. No se edita, no se copia ni se restaura desde esta sección.
 
+### Cabeceras de seguridad: una sola fuente
+
+La app es la única fuente de `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Content-Security-Policy` (`src/infrastructure/fastapi/cabeceras.py`), una vez por respuesta. El vhost **no** debe agregar esas cabeceras. Si Apache las manda también, la respuesta trae dos valores. Para verificarlo: `curl -sI https://madygraf.com/ | grep -i -E 'x-frame|x-content-type'`, que debe mostrar una línea de cada una. Si aparecen duplicadas, quitar esas directivas de Apache (`Header set`, `Header always set` o `Header add`). Ese cambio es en el servidor: requiere OK previo del dueño.
+
 ### Opción B: pasos del dueño (comandos exactos)
 
 Todos los comandos son de **root** en el servidor, y los corre el dueño. La unidad de la app
