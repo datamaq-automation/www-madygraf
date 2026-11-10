@@ -70,27 +70,8 @@ Si faltan las variables SMTP, los formularios responden 503 y no envían nada.
 
 ## 4. Unidad systemd (plantilla, **no activar**)
 
-```ini
-# /etc/systemd/system/madygraf-web.service  (plantilla)
-[Unit]
-Description=Madygraf web (FastAPI, uvicorn en loopback)
-After=network.target
-
-[Service]
-User=madygraf-app
-Group=madygraf-app
-WorkingDirectory=RUTA_APP
-EnvironmentFile=/etc/www-madygraf/madygraf.env
-ExecStart=RUTA_APP/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
-Restart=on-failure
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-
-[Install]
-WantedBy=multi-user.target
-```
+La unidad vive en `deploy/madygraf-web.service` (fuente única). Esta sección no repite el contenido.
+Detalle del endurecimiento y de qué se midió: `docs/SYSTEMD.md`.
 
 - Escucha sólo en `127.0.0.1:8010`. Nada expuesto directamente.
 - `--forwarded-allow-ips=127.0.0.1`: sólo confía en `X-Forwarded-For` del proxy local.
