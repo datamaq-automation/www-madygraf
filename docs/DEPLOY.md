@@ -237,6 +237,12 @@ curl -4 -sI https://madygraf.com/ | head -1
 - Límite de tasa general (escaneos, fuerza bruta): **no está en la app**. La contención va en Apache
   (la analiza DevOps). La app solo responde 404/410 a los patrones conocidos.
 - `ALLOWED_HOSTS` (sección 3): queda vacía hasta que el dueño o DevOps definan los hosts públicos.
+- **Dependencia del chequeo de salud (incidente 10/11/2026, deploy de 7d374c6 revertido):** con
+  `ALLOWED_HOSTS` definido, la lista **tiene que incluir `127.0.0.1` y `localhost`**. El instalador
+  (`deploy/instalar.sh`, `MADY_SALUD_URL` por defecto `http://127.0.0.1:8010/salud`) consulta sin
+  cabecera `Host` público; sin esos dos valores la app responde `400 Invalid host header`, el chequeo
+  falla y la reversión también. Ejemplo: `ALLOWED_HOSTS=madygraf.com,www.madygraf.com,127.0.0.1,localhost`.
+  Mejora pendiente (no aplicada): que el chequeo mande `Host: madygraf.com`, para no depender de la lista.
 
 ## 10. Ejecución por el dueño
 
