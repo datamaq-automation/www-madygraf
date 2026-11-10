@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
+from src.adapters.markdown import renderizar_markdown
 from src.application.catalogo import Catalogo
 from src.application.formularios import Resultado, ServicioFormularios
 from src.domain.formularios import DEFINICIONES, DefinicionFormulario
@@ -69,6 +70,32 @@ def _render(
     )
 
 
+# Página con los medios de contacto que ya existen en el sitio (teléfono, horario).
+PAGINA_CONTACTO = "contactenos"
+
+
+def _pagina_sin_formulario(
+    plantillas: Jinja2Templates,
+    request: Request,
+    catalogo: Catalogo,
+    definicion: DefinicionFormulario,
+    status: int,
+) -> Response:
+    """Formulario apagado: muestra el contacto existente, sin formulario. 200 en GET, 503 en POST."""
+    pagina = catalogo.pagina_publicada(PAGINA_CONTACTO)
+    cuerpo = renderizar_markdown(pagina.cuerpo) if pagina is not None else None
+    cabeceras = {**CABECERAS_SIN_CACHE}
+    if status == 503:
+        cabeceras["Retry-After"] = "3600"
+    return plantillas.TemplateResponse(
+        request,
+        "formularios/mantenimiento.html",
+        {"definicion": definicion, "menu": catalogo.paginas_en_menu(), "cuerpo_contacto": cuerpo},
+        status_code=status,
+        headers=cabeceras,
+    )
+
+
 def _registrar(
     app: FastAPI,
     definicion: DefinicionFormulario,
@@ -81,17 +108,13 @@ def _registrar(
     base_url: str = "",
 ) -> None:
     if not habilitado:
-        # Apagado por configuración: GET y POST responden 503 sin leer el cuerpo ni enviar nada.
-        async def mantenimiento(request: Request) -> Response:
-            return plantillas.TemplateResponse(
-                request,
-                "formularios/mantenimiento.html",
-                {"definicion": definicion, "menu": catalogo.paginas_en_menu()},
-                status_code=503,
-                headers={**CABECERAS_SIN_CACHE, "Retry-After": "3600"},
-            )
+        # Apagado por configuración: GET muestra el contacto existente (200) sin formulario;
+        # POST responde 503 sin leer el cuerpo ni enviar nada.
+        async def sin_formulario(request: Request) -> Response:
+            status = 503 if request.method == "POST" else 200
+            return _pagina_sin_formulario(plantillas, request, catalogo, definicion, status)
 
-        app.add_api_route(definicion.ruta, mantenimiento, methods=["GET", "POST"], include_in_schema=False)
+        app.add_api_route(definicion.ruta, sin_formulario, methods=["GET", "POST"], include_in_schema=False)
         return
 
     async def mostrar(request: Request) -> Response:

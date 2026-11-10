@@ -2,5 +2,10 @@
 {% block titulo %}{{ definicion.titulo }} · Madygraf{% endblock %}
 {% block contenido %}
 <h1>{{ definicion.titulo }}</h1>
-<p class="aviso" role="status">Este formulario está en mantenimiento. Volvé a intentar más tarde.</p>
+<p class="aviso" role="status">El formulario está en mantenimiento por el momento.</p>
+{% if cuerpo_contacto %}
+  <article>{{ cuerpo_contacto | safe }}</article>
+{% else %}
+  <p>Por el momento no podemos recibir mensajes desde el sitio. Volvé a intentar más tarde.</p>
+{% endif %}
 {% endblock %}

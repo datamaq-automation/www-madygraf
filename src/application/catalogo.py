@@ -117,6 +117,10 @@ class Catalogo:
             key=lambda p: (p.orden, p.slug),
         )
 
+    def pagina_publicada(self, slug: str) -> Pagina | None:
+        """Página publicada por slug, o None si no existe o no está publicada."""
+        return self._paginas.get(slug)
+
     def paginas_en_pie(self) -> list[Pagina]:
         return sorted(
             (p for p in self._paginas.values() if p.en_pie and not p.inicio),
