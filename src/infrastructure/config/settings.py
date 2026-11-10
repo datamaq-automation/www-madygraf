@@ -13,9 +13,7 @@ def _booleano_estricto(nombre: str, por_defecto: str) -> bool:
     """Acepta solo 'true' o 'false' (como TIENDA_HABILITADA en www-madypack). Otro valor no arranca."""
     valor = os.environ.get(nombre, por_defecto)
     if valor not in ("true", "false"):
-        raise ValueError(
-            f"{nombre} debe ser 'true' o 'false', no '{valor}'. La app no arranca."
-        )
+        raise ValueError(f"{nombre} debe ser 'true' o 'false', no '{valor}'. La app no arranca.")
     return valor == "true"
 
 
@@ -78,8 +76,6 @@ class Settings:
             smtp_password=os.environ.get("SMTP_PASSWORD") or None,
             smtp_from=os.environ.get("SMTP_FROM") or None,
             smtp_to=os.environ.get("SMTP_TO") or None,
-            formularios_habilitados=_booleano_estricto(
-                "FORMULARIOS_HABILITADOS", "false"
-            ),
+            formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
             allowed_hosts=_lista_hosts(),
         )

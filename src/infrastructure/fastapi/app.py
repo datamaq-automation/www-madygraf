@@ -67,7 +67,5 @@ def create_app(
     app.add_middleware(CabecerasSeguridad)
     if settings.allowed_hosts:
         # Cabecera Host fuera de la lista: 400 antes de llegar a las rutas.
-        app.add_middleware(
-            TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts)
-        )
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
     return app
