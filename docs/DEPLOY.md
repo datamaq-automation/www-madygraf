@@ -63,6 +63,7 @@ SMTP_TO=TODO-DUEÑO
 | `SMTP_PASSWORD` | **sí, secreto** | Nunca en el repo, en logs ni en el repr. |
 | `SMTP_FROM` | no | Remitente de los correos. |
 | `SMTP_TO` | no | Destinatario interno. |
+| `ALLOWED_HOSTS` | no | Lista separada por comas de hosts válidos en la cabecera `Host` (ej. `madygraf.com,www.madygraf.com`). Vacía (default) = sin filtro. Con lista, un `Host` ajeno responde 400 antes de llegar a las rutas. Sin esquema, sin `/`, sin espacios; si el formato es inválido la app no arranca. Configurarla solo cuando el proxy mande el `Host` público; los health checks también deben mandarlo. |
 
 Si faltan las variables SMTP, los formularios responden 503 y no envían nada.
 
@@ -247,6 +248,13 @@ curl -4 -sI https://madygraf.com/ | head -1
 - TODO-DUEÑO: HSTS. Lo pone el proxy, no la app.
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
+- Dependencia del límite de formularios (5 por hora por IP, en memoria): depende de que uvicorn
+  arranque con `--proxy-headers --forwarded-allow-ips=127.0.0.1` (ya está en `deploy/madygraf-web.service`)
+  **y** de que Apache mande `X-Forwarded-For` con la IP del visitante. Si falta cualquiera de las dos,
+  todos los visitantes comparten un solo cupo. DevOps debe confirmarlas en el vhost y en la unidad instalada.
+- Límite de tasa general (escaneos, fuerza bruta): **no está en la app**. La contención va en Apache
+  (la analiza DevOps). La app solo responde 404/410 a los patrones conocidos.
+- `ALLOWED_HOSTS` (sección 3): queda vacía hasta que el dueño o DevOps definan los hosts públicos.
 
 ## 10. Ejecución por el dueño
 
