@@ -5,10 +5,27 @@ validación o por el campo trampa no consumen cupo). Al reiniciar el proceso el
 contador se pierde; es aceptable para este volumen y no persiste datos.
 """
 
+import ipaddress
 import time
 from collections import deque
 from collections.abc import Callable
 from threading import Lock
+
+
+def clave_por_red(ip: str) -> str:
+    """Clave del límite. IPv4 tal cual; IPv6 agrupada por /64, porque un cliente puede rotar la parte baja.
+
+    Una IP que no se puede parsear se usa tal cual, para no perder el conteo.
+    """
+    try:
+        direccion = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if direccion.version == 6 and direccion.ipv4_mapped is not None:
+        return str(direccion.ipv4_mapped)
+    if direccion.version == 6:
+        return str(ipaddress.ip_network(f"{direccion}/64", strict=False))
+    return str(direccion)
 
 
 class LimitadorPorIP:
