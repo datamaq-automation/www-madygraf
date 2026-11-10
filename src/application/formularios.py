@@ -7,7 +7,7 @@ nunca los datos personales ni la IP.
 import logging
 from enum import StrEnum
 
-from src.application.limite import LimitadorPorIP
+from src.application.limite import LimitadorPorIP, clave_por_red
 from src.domain.formularios import (
     DefinicionFormulario,
     ErrorEnvioCorreo,
@@ -47,7 +47,7 @@ class ServicioFormularios:
     def enviar(
         self, definicion: DefinicionFormulario, datos: Formulario, ip: str
     ) -> Resultado:
-        if not self._limitador.permitir(ip):
+        if not self._limitador.permitir(clave_por_red(ip)):
             logger.warning("limite_alcanzado formulario=%s", definicion.clave)
             return Resultado.LIMITE
 
