@@ -1,6 +1,9 @@
 # Unidad de www-madygraf. EJEMPLO para DevOps, no instalada. Va en /etc/systemd/system/madygraf-web.service.
 # Ruta del código: /opt/www-madygraf/current (enlace al release activo; lo cambia el instalador).
 # El servicio escucha solo en loopback: el vhost de Apache lo expone, y eso lo cambia una persona a mano.
+#
+# Endurecimiento: medido con `systemd-analyze security --offline=yes` (ver docs/SYSTEMD.md).
+# Se mantiene la red (loopback para uvicorn y salida de correo), así que no hay PrivateNetwork ni IPAddressDeny.
 [Unit]
 Description=Madygraf web (FastAPI, uvicorn en loopback)
 After=network-online.target
@@ -19,17 +22,40 @@ ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastap
 Restart=on-failure
 RestartSec=3
 
-# Endurecimiento. La app no escribe en disco: el release es de root y es de solo lectura.
+# Sistema de archivos. La app no escribe en disco: el release es de root y es de solo lectura.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+PrivateDevices=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
 ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
 RestrictSUIDSGID=true
+UMask=0077
+
+# Privilegios y usuarios. Sin capacidades: el puerto 8010 es no privilegiado.
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateUsers=true
 LockPersonality=true
 RestrictNamespaces=true
+RestrictRealtime=true
+MemoryDenyWriteExecute=true
+
+# Red: solo sockets IP y de dominio Unix (journal, loopback). Sin netlink ni paquetes crudos.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+# Llamadas al sistema: servicio estándar, sin privilegiadas ni de recursos.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target
