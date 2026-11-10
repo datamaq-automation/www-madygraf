@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from src.adapters.markdown import renderizar_markdown
 from src.application.catalogo import Catalogo
@@ -187,7 +188,8 @@ def _registrar(
             )
 
         ip = request.client.host if request.client else "desconocida"
-        resultado = servicio.enviar(definicion, datos, ip)
+        # El envío SMTP es bloqueante: va a un hilo para no frenar el event loop del sitio.
+        resultado = await run_in_threadpool(servicio.enviar, definicion, datos, ip)
         if resultado is Resultado.ENVIADO:
             return Response(
                 status_code=303,
