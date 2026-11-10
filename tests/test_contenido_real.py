@@ -91,9 +91,9 @@ def test_enlaces_internos_del_contenido_resuelven(cliente_real, contenido_real):
             continue  # archivos estáticos: los verifica tests/test_contenido_imagenes.py
         if destino in FORMULARIOS_RUTAS:
             # Por defecto los formularios están apagados (FORMULARIOS_HABILITADOS=false).
-            assert (
-                cliente_real.get(destino, follow_redirects=False).status_code == 503
-            ), destino
+            respuesta = cliente_real.get(destino, follow_redirects=False)
+            assert respuesta.status_code == 200, destino
+            assert 'name="mensaje"' not in respuesta.text, destino  # apagado: sin formulario
             continue
         assert cliente_real.get(destino, follow_redirects=False).status_code in (
             200,
