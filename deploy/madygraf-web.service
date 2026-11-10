@@ -3,6 +3,7 @@
 # El servicio escucha solo en loopback: el vhost de Apache lo expone, y eso lo cambia una persona a mano.
 #
 # Endurecimiento: medido con `systemd-analyze security --offline=yes` (ver docs/SYSTEMD.md).
+# Portable a systemd 239 (EL8, el servidor). Las directivas de systemd >= 244 están comentadas.
 # Se mantiene la red (loopback para uvicorn y salida de correo), así que no hay PrivateNetwork ni IPAddressDeny.
 [Unit]
 Description=Madygraf web (FastAPI, uvicorn en loopback)
@@ -30,14 +31,18 @@ PrivateTmp=true
 PrivateDevices=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
-ProtectKernelLogs=true
 ProtectControlGroups=true
-ProtectClock=true
-ProtectHostname=true
-ProtectProc=invisible
-ProcSubset=pid
 RestrictSUIDSGID=true
 UMask=0077
+
+# Solo systemd >= 244. NO ACTIVO: el servidor corre systemd 239 (EL8), que no conoce estas
+# directivas ("Unknown lvalue") y las ignora sin avisar. Activar solo después de actualizar systemd
+# y de comprobar con `systemd-analyze verify` que no hay errores.
+#ProtectKernelLogs=true
+#ProtectClock=true
+#ProtectHostname=true
+#ProtectProc=invisible
+#ProcSubset=pid
 
 # Privilegios y usuarios. Sin capacidades: el puerto 8010 es no privilegiado.
 CapabilityBoundingSet=
