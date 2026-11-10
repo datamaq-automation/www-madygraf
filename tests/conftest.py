@@ -25,6 +25,8 @@ def settings_para(
         directorio_estaticos=RAIZ / "static",
         base_url="https://ejemplo.test",
         formularios_habilitados=formularios_habilitados,
+        # TestClient habla HTTP (http://testserver): sin esto el navegador de test no reenvía la cookie.
+        cookie_secure=False,
     )
 
 
@@ -48,7 +50,9 @@ class CorreoFalso:
     def enviar(self, asunto: str, cuerpo: str, responder_a: str | None) -> None:
         if self.fallar:
             raise ErrorEnvioCorreo("simulado")
-        self.enviados.append({"asunto": asunto, "cuerpo": cuerpo, "responder_a": responder_a})
+        self.enviados.append(
+            {"asunto": asunto, "cuerpo": cuerpo, "responder_a": responder_a}
+        )
 
 
 @pytest.fixture
