@@ -56,6 +56,7 @@ def create_app(
     registrar_formularios(
         app, servicio, plantillas, catalogo, settings.formularios_habilitados,
         cookie_secure=settings.cookie_secure,
+        base_url=settings.base_url,
     )
     registrar_rutas(
         app,

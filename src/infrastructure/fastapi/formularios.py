@@ -31,6 +31,14 @@ MENSAJES = {
 MENSAJE_CAMPO = "Revisá este campo."
 
 
+def _origen_de_mismo_sitio(request: Request, base_url: str) -> bool:
+    """Rechaza un POST de otro sitio: Sec-Fetch-Site cross-site, o Origin distinto del sitio público."""
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return False
+    origen = request.headers.get("origin")
+    return origen is None or origen == base_url
+
+
 def _render(
     plantillas: Jinja2Templates,
     request: Request,
@@ -70,6 +78,7 @@ def _registrar(
     habilitado: bool,
     protector: ProtectorCsrf,
     cookie_secure: bool = True,
+    base_url: str = "",
 ) -> None:
     if not habilitado:
         # Apagado por configuración: GET y POST responden 503 sin leer el cuerpo ni enviar nada.
@@ -117,6 +126,11 @@ def _registrar(
             return Response(status_code=400)
         if declarado > TAMANO_MAXIMO_CUERPO:
             return Response(status_code=413)
+        if "content-length" not in request.headers:
+            # Sin longitud declarada el cuerpo podría venir chunked y saltarse el tope.
+            return Response(status_code=411)
+        if not _origen_de_mismo_sitio(request, base_url):
+            return Response(status_code=403, headers=CABECERAS_SIN_CACHE)
 
         formulario = await request.form()
         valores = {k: v for k, v in formulario.multi_items() if isinstance(v, str)}
@@ -196,7 +210,8 @@ def registrar_formularios(
     catalogo: Catalogo,
     habilitados: bool,
     cookie_secure: bool = True,
+    base_url: str = "",
 ) -> None:
     protector = ProtectorCsrf()
     for definicion in DEFINICIONES:
-        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector, cookie_secure)
+        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector, cookie_secure, base_url)
