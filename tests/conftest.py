@@ -1,5 +1,6 @@
 """Fixtures comunes. Todo el contenido de tests es sintético (tests/fixtures/)."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,9 @@ from src.infrastructure.config.settings import RAIZ, Settings
 from src.infrastructure.fastapi.app import create_app
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+# SITE_BASE_URL es obligatoria en desde_entorno(); los tests usan un origen de prueba.
+os.environ.setdefault("SITE_BASE_URL", "https://ejemplo.test")
 
 
 def settings_para(

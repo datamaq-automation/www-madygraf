@@ -24,3 +24,20 @@ def test_smtp_sin_variables_queda_sin_configurar(monkeypatch):
     settings = Settings.desde_entorno()
     assert settings.smtp_host is None
     assert settings.smtp_port == 587
+
+
+def test_site_base_url_es_obligatoria(monkeypatch):
+    monkeypatch.delenv("SITE_BASE_URL", raising=False)
+    with pytest.raises(ValueError, match="SITE_BASE_URL es obligatoria"):
+        Settings.desde_entorno()
+
+
+def test_site_base_url_vacia_no_arranca(monkeypatch):
+    monkeypatch.setenv("SITE_BASE_URL", "")
+    with pytest.raises(ValueError, match="SITE_BASE_URL es obligatoria"):
+        Settings.desde_entorno()
+
+
+def test_site_base_url_se_toma_del_entorno_sin_barra_final(monkeypatch):
+    monkeypatch.setenv("SITE_BASE_URL", "https://madygraf.com/")
+    assert Settings.desde_entorno().base_url == "https://madygraf.com"

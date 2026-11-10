@@ -59,7 +59,11 @@ class Settings:
 
     @classmethod
     def desde_entorno(cls) -> "Settings":
-        base_url = os.environ.get("SITE_BASE_URL", "https://madygraf.com").rstrip("/")
+        base_url = os.environ.get("SITE_BASE_URL", "").rstrip("/")
+        if not base_url:
+            raise ValueError(
+                "SITE_BASE_URL es obligatoria: el origen público exacto, p. ej. https://madygraf.com"
+            )
         if not PATRON_BASE_URL.match(base_url):
             raise ValueError("SITE_BASE_URL debe ser un origen http(s) sin ruta")
         return cls(
