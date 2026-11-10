@@ -3,7 +3,7 @@
 # El servicio escucha solo en loopback: el vhost de Apache lo expone, y eso lo cambia una persona a mano.
 #
 # Endurecimiento: medido con `systemd-analyze security --offline=yes` (ver docs/SYSTEMD.md).
-# Se mantiene la red (loopback para uvicorn y salida SMTP), así que no hay PrivateNetwork ni IPAddressDeny.
+# Se mantiene la red (loopback para uvicorn y salida de correo), así que no hay PrivateNetwork ni IPAddressDeny.
 [Unit]
 Description=Madygraf web (FastAPI, uvicorn en loopback)
 After=network-online.target
