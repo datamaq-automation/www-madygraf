@@ -82,12 +82,7 @@ def _registrar(
                 headers={**CABECERAS_SIN_CACHE, "Retry-After": "3600"},
             )
 
-        app.add_api_route(
-            definicion.ruta,
-            mantenimiento,
-            methods=["GET", "POST"],
-            include_in_schema=False,
-        )
+        app.add_api_route(definicion.ruta, mantenimiento, methods=["GET", "POST"], include_in_schema=False)
         return
 
     async def mostrar(request: Request) -> Response:
@@ -134,14 +129,7 @@ def _registrar(
 
         # Campo trampa: si un bot lo completa, respondemos como si hubiera salido bien.
         if valores.get("url_sitio", "").strip():
-            return _render(
-                plantillas,
-                request,
-                catalogo,
-                definicion,
-                csrf_token=csrf_token,
-                estado="enviado",
-            )
+            return _render(plantillas, request, catalogo, definicion, csrf_token=csrf_token, estado="enviado")
 
         entrada = {c.nombre: valores.get(c.nombre, "") for c in definicion.campos}
         try:
@@ -211,13 +199,4 @@ def registrar_formularios(
 ) -> None:
     protector = ProtectorCsrf()
     for definicion in DEFINICIONES:
-        _registrar(
-            app,
-            definicion,
-            servicio,
-            plantillas,
-            catalogo,
-            habilitados,
-            protector,
-            cookie_secure,
-        )
+        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector, cookie_secure)

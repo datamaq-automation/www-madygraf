@@ -50,9 +50,7 @@ class CorreoFalso:
     def enviar(self, asunto: str, cuerpo: str, responder_a: str | None) -> None:
         if self.fallar:
             raise ErrorEnvioCorreo("simulado")
-        self.enviados.append(
-            {"asunto": asunto, "cuerpo": cuerpo, "responder_a": responder_a}
-        )
+        self.enviados.append({"asunto": asunto, "cuerpo": cuerpo, "responder_a": responder_a})
 
 
 @pytest.fixture
