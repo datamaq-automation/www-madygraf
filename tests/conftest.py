@@ -25,6 +25,8 @@ def settings_para(
         directorio_estaticos=RAIZ / "static",
         base_url="https://ejemplo.test",
         formularios_habilitados=formularios_habilitados,
+        # TestClient habla HTTP (http://testserver): sin esto el navegador de test no reenvía la cookie.
+        cookie_secure=False,
     )
 
 

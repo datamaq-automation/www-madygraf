@@ -64,6 +64,7 @@ SMTP_TO=TODO-DUEÑO
 | `SMTP_FROM` | no | Remitente de los correos. |
 | `SMTP_TO` | no | Destinatario interno. |
 | `ALLOWED_HOSTS` | no | Lista separada por comas de hosts válidos en la cabecera `Host` (ej. `madygraf.com,www.madygraf.com`). Vacía (default) = sin filtro. Con lista, un `Host` ajeno responde 400 antes de llegar a las rutas. Sin esquema, sin `/`, sin espacios; si el formato es inválido la app no arranca. Configurarla solo cuando el proxy mande el `Host` público; los health checks también deben mandarlo. |
+| `COOKIE_SECURE` | no | `true` o `false`. Default `true`: la cookie CSRF sale con flag `Secure` (solo HTTPS). Poner `false` únicamente para desarrollo sobre HTTP local; cualquier otro valor no arranca la app. |
 
 Si faltan las variables SMTP, los formularios responden 503 y no envían nada.
 

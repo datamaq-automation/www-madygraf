@@ -52,6 +52,8 @@ class Settings:
     formularios_habilitados: bool = False
     # Hosts permitidos (cabecera Host). Vacío = sin filtro, para no romper nada hasta que se configure.
     allowed_hosts: tuple[str, ...] = ()
+    # Cookie CSRF con flag Secure. Por defecto true (producción, HTTPS); en desarrollo sobre HTTP poner COOKIE_SECURE=false.
+    cookie_secure: bool = True
     # Commit desplegado (lo escribe el flujo de despliegue). Ver src/infrastructure/config/version.py.
     archivo_version: Path = RAIZ / "VERSION"
 
@@ -78,4 +80,5 @@ class Settings:
             smtp_to=os.environ.get("SMTP_TO") or None,
             formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
             allowed_hosts=_lista_hosts(),
+            cookie_secure=_booleano_estricto("COOKIE_SECURE", "true"),
         )

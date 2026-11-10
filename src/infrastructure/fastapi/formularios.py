@@ -69,6 +69,7 @@ def _registrar(
     catalogo: Catalogo,
     habilitado: bool,
     protector: ProtectorCsrf,
+    cookie_secure: bool = True,
 ) -> None:
     if not habilitado:
         # Apagado por configuración: GET y POST responden 503 sin leer el cuerpo ni enviar nada.
@@ -104,6 +105,7 @@ def _registrar(
                 max_age=DURACION_COOKIE_SEGUNDOS,
                 httponly=True,
                 samesite="strict",
+                secure=cookie_secure,
                 path="/",
             )
         return respuesta
@@ -193,7 +195,8 @@ def registrar_formularios(
     plantillas: Jinja2Templates,
     catalogo: Catalogo,
     habilitados: bool,
+    cookie_secure: bool = True,
 ) -> None:
     protector = ProtectorCsrf()
     for definicion in DEFINICIONES:
-        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector)
+        _registrar(app, definicion, servicio, plantillas, catalogo, habilitados, protector, cookie_secure)
