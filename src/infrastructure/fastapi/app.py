@@ -10,6 +10,7 @@ from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.application.catalogo import Catalogo
 from src.application.formularios import ServicioFormularios
 from src.application.limite import LimitadorPorIP
+from src.application.topes import TopesDiarios
 from src.domain.aviso import AVISO_RECONSTRUCCION
 from src.domain.formularios import PuertoCorreo
 from src.infrastructure.config.settings import Settings
@@ -51,6 +52,7 @@ def create_app(
     servicio = ServicioFormularios(
         correo or SmtpCorreo.desde_settings(settings),
         limitador or LimitadorPorIP(),
+        TopesDiarios(settings.formularios_tope_diario, settings.formularios_tope_por_correo),
     )
     # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
     registrar_formularios(

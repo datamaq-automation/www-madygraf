@@ -27,6 +27,14 @@ def _lista_hosts() -> tuple[str, ...]:
     return hosts
 
 
+def _entero_no_negativo(nombre: str, por_defecto: int) -> int:
+    """Entero >= 0 desde el entorno. 0 suele significar 'sin tope'. Otro valor no arranca la app."""
+    crudo = os.environ.get(nombre, str(por_defecto))
+    if not crudo.isdigit():
+        raise ValueError(f"{nombre} debe ser un entero mayor o igual que 0, no '{crudo}'.")
+    return int(crudo)
+
+
 def _puerto_smtp() -> int:
     crudo = os.environ.get("SMTP_PORT", "587")
     if not crudo.isdigit() or not 1 <= int(crudo) <= 65535:
@@ -50,6 +58,9 @@ class Settings:
     smtp_to: str | None = None
     # Formularios apagados por defecto: /contacto/, /cotizacion/ y /emergencia/ responden 503.
     formularios_habilitados: bool = False
+    # Topes diarios de envíos (0 = sin tope). Producción: 50 por día y 3 por dirección (desde_entorno).
+    formularios_tope_diario: int = 0
+    formularios_tope_por_correo: int = 0
     # Hosts permitidos (cabecera Host). Vacío = sin filtro, para no romper nada hasta que se configure.
     allowed_hosts: tuple[str, ...] = ()
     # Cookie CSRF con flag Secure. Por defecto true (producción, HTTPS); en desarrollo sobre HTTP poner COOKIE_SECURE=false.
@@ -84,5 +95,7 @@ class Settings:
             smtp_to=os.environ.get("SMTP_TO") or None,
             formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
             allowed_hosts=_lista_hosts(),
+            formularios_tope_diario=_entero_no_negativo("FORMULARIOS_TOPE_DIARIO", 50),
+            formularios_tope_por_correo=_entero_no_negativo("FORMULARIOS_TOPE_POR_CORREO", 3),
             cookie_secure=_booleano_estricto("COOKIE_SECURE", "true"),
         )

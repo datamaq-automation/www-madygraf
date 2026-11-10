@@ -65,6 +65,8 @@ SMTP_TO=TODO-DUEÑO
 | `SMTP_TO` | no | Destinatario interno. |
 | `ALLOWED_HOSTS` | no | Lista separada por comas de hosts válidos en la cabecera `Host` (ej. `madygraf.com,www.madygraf.com`). Vacía (default) = sin filtro. Con lista, un `Host` ajeno responde 400 antes de llegar a las rutas. Sin esquema, sin `/`, sin espacios; si el formato es inválido la app no arranca. Configurarla solo cuando el proxy mande el `Host` público; los health checks también deben mandarlo. |
 | `COOKIE_SECURE` | no | `true` o `false`. Default `true`: la cookie CSRF sale con flag `Secure` (solo HTTPS). Poner `false` únicamente para desarrollo sobre HTTP local; cualquier otro valor no arranca la app. |
+| `FORMULARIOS_TOPE_DIARIO` | no | Máximo de envíos de formularios por día (hora de Argentina), en todo el sitio. Default `50`. `0` = sin tope. Al alcanzarlo responde 429 con un mensaje claro y no envía. Contador en memoria: se reinicia con el proceso. Valor inválido (negativo, decimal, texto) no arranca la app. |
+| `FORMULARIOS_TOPE_POR_CORREO` | no | Máximo de envíos por día desde una misma dirección de correo del visitante. Default `3`. `0` = sin tope. No aplica al formulario de emergencia (no pide correo). |
 
 Si faltan las variables SMTP, los formularios responden 503 y no envían nada.
 
