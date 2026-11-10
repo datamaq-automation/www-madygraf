@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.adapters.correo_smtp import SmtpCorreo
 from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
@@ -65,4 +66,7 @@ def create_app(
         settings.directorio_estaticos / "wp-content" / "uploads",
     )
     app.add_middleware(CabecerasSeguridad)
+    if settings.allowed_hosts:
+        # Cabecera Host fuera de la lista: 400 antes de llegar a las rutas.
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
     return app

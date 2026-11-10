@@ -17,6 +17,16 @@ def _booleano_estricto(nombre: str, por_defecto: str) -> bool:
     return valor == "true"
 
 
+def _lista_hosts() -> tuple[str, ...]:
+    """ALLOWED_HOSTS: lista separada por comas. Vacía = sin filtro de Host (desactivado)."""
+    crudo = os.environ.get("ALLOWED_HOSTS", "")
+    hosts = tuple(h.strip().lower() for h in crudo.split(",") if h.strip())
+    for host in hosts:
+        if any(c in host for c in "/ \t\\") or "://" in host:
+            raise ValueError(f"ALLOWED_HOSTS: '{host}' no es un nombre de host válido")
+    return hosts
+
+
 def _puerto_smtp() -> int:
     crudo = os.environ.get("SMTP_PORT", "587")
     if not crudo.isdigit() or not 1 <= int(crudo) <= 65535:
@@ -40,6 +50,8 @@ class Settings:
     smtp_to: str | None = None
     # Formularios apagados por defecto: /contacto/, /cotizacion/ y /emergencia/ responden 503.
     formularios_habilitados: bool = False
+    # Hosts permitidos (cabecera Host). Vacío = sin filtro, para no romper nada hasta que se configure.
+    allowed_hosts: tuple[str, ...] = ()
     # Cookie CSRF con flag Secure. Por defecto true (producción, HTTPS); en desarrollo sobre HTTP poner COOKIE_SECURE=false.
     cookie_secure: bool = True
     # Commit desplegado (lo escribe el flujo de despliegue). Ver src/infrastructure/config/version.py.
@@ -67,5 +79,6 @@ class Settings:
             smtp_from=os.environ.get("SMTP_FROM") or None,
             smtp_to=os.environ.get("SMTP_TO") or None,
             formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
+            allowed_hosts=_lista_hosts(),
             cookie_secure=_booleano_estricto("COOKIE_SECURE", "true"),
         )
