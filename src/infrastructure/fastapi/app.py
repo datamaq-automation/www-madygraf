@@ -53,7 +53,8 @@ def create_app(
     )
     # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
     registrar_formularios(
-        app, servicio, plantillas, catalogo, settings.formularios_habilitados
+        app, servicio, plantillas, catalogo, settings.formularios_habilitados,
+        cookie_secure=settings.cookie_secure,
     )
     registrar_rutas(
         app,

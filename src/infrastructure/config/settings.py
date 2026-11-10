@@ -40,6 +40,8 @@ class Settings:
     smtp_to: str | None = None
     # Formularios apagados por defecto: /contacto/, /cotizacion/ y /emergencia/ responden 503.
     formularios_habilitados: bool = False
+    # Cookie CSRF con flag Secure. Por defecto true (producción, HTTPS); en desarrollo sobre HTTP poner COOKIE_SECURE=false.
+    cookie_secure: bool = True
     # Commit desplegado (lo escribe el flujo de despliegue). Ver src/infrastructure/config/version.py.
     archivo_version: Path = RAIZ / "VERSION"
 
@@ -65,4 +67,5 @@ class Settings:
             smtp_from=os.environ.get("SMTP_FROM") or None,
             smtp_to=os.environ.get("SMTP_TO") or None,
             formularios_habilitados=_booleano_estricto("FORMULARIOS_HABILITADOS", "false"),
+            cookie_secure=_booleano_estricto("COOKIE_SECURE", "true"),
         )
