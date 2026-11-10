@@ -63,6 +63,7 @@ SMTP_TO=TODO-DUEÑO
 | `SMTP_PASSWORD` | **sí, secreto** | Nunca en el repo, en logs ni en el repr. |
 | `SMTP_FROM` | no | Remitente de los correos. |
 | `SMTP_TO` | no | Destinatario interno. |
+| `COOKIE_SECURE` | no | `true` o `false`. Default `true`: la cookie CSRF sale con flag `Secure` (solo HTTPS). Poner `false` únicamente para desarrollo sobre HTTP local; cualquier otro valor no arranca la app. |
 
 Si faltan las variables SMTP, los formularios responden 503 y no envían nada.
 
