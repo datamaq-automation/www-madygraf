@@ -29,6 +29,8 @@ MENSAJES = {
     "enviado": "Recibimos tu mensaje. Gracias.",
     "limite": "Recibimos muchos envíos desde tu conexión. Probá de nuevo más tarde.",
     "fallo": "No pudimos enviar tu mensaje en este momento. Probá de nuevo más tarde.",
+    "tope_global": "Hoy se alcanzó el límite de envíos de este formulario. Probá mañana.",
+    "tope_correo": "Ya recibimos varios envíos desde esa dirección de correo hoy. Probá mañana.",
 }
 MENSAJE_CAMPO = "Revisá este campo."
 
@@ -197,6 +199,18 @@ def _registrar(
                     "Location": f"{definicion.ruta}?enviado=1",
                     **CABECERAS_SIN_CACHE,
                 },
+            )
+        if resultado in (Resultado.TOPE_GLOBAL, Resultado.TOPE_CORREO):
+            # Tope diario: no se envía nada y no se consume el cupo por IP.
+            return _render(
+                plantillas,
+                request,
+                catalogo,
+                definicion,
+                csrf_token=csrf_token,
+                estado=resultado.value,
+                valores=valores,
+                status=429,
             )
         if resultado is Resultado.LIMITE:
             return _render(
