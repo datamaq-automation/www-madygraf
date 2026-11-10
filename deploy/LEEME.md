@@ -129,6 +129,13 @@ Ejecutar cada paso con OK del dueño. Nada de esto está hecho todavía.
 8. **Unidad systemd.** Copiar `deploy/madygraf-web.service` a `/etc/systemd/system/`, `systemctl daemon-reload`.
    **No** habilitar ni arrancar a mano: la primera vez la arranca el instalador. `systemd-analyze verify`
    solo se queja de que el venv todavía no existe.
+   **Versión de systemd del servidor (EL8): 239.** La unidad está pensada para 239: sus directivas activas
+   existen en esa versión. Las cinco de systemd >= 244 (`ProtectKernelLogs`, `ProtectClock`, `ProtectHostname`,
+   `ProtectProc`, `ProcSubset`) están comentadas en un bloque marcado "Solo systemd >= 244". No activarlas sin
+   actualizar systemd. Probado localmente solo con systemd 262; **no probado con 239**.
+   **Al arrancar por primera vez:** `MemoryDenyWriteExecute` y `PrivateUsers` pueden fallar aunque `verify` pase.
+   Tener el rollback listo: `systemctl stop madygraf-web`, restaurar la unidad anterior o quitar la directiva,
+   `systemctl daemon-reload`, y comprobar `curl -4 http://127.0.0.1:8010/salud`.
 9. **Carpeta de la app.** `install -d -o root -g root -m 0755 /opt/www-madygraf`. El instalador crea
    `releases/`, `venv/` y `current`.
 10. **Permisos de lectura para la app: sin ACL.** Los releases son de root con `go+rX` (lectura para todos,
