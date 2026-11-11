@@ -1,4 +1,5 @@
 """Rutas de WordPress: redirecciones 301 de lo migrado y 404 de lo que no se replica."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +12,9 @@ from tests.conftest import settings_para
 @pytest.fixture(scope="module")
 def cliente_real() -> TestClient:
     settings = settings_para(RAIZ / "data" / "content", RAIZ / "data" / "redirects.yml")
-    return TestClient(create_app(settings, limitador=LimitadorPorIP()), follow_redirects=False)
+    return TestClient(
+        create_app(settings, limitador=LimitadorPorIP()), follow_redirects=False
+    )
 
 
 @pytest.mark.parametrize(
@@ -33,8 +36,8 @@ def test_redireccion_301_al_destino(cliente_real, ruta, destino):
     assert respuesta.headers["location"] == destino
 
 
-def test_id_no_migrado_no_redirige(cliente_real):
-    assert cliente_real.get("/?p=999999").status_code == 200
+def test_id_no_migrado_responde_404_y_no_portada(cliente_real):
+    assert cliente_real.get("/?p=999999").status_code == 404
 
 
 @pytest.mark.parametrize(
