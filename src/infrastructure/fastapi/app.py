@@ -1,9 +1,11 @@
 """Fábrica de la aplicación. Si el contenido es inválido, falla al arrancar."""
 
 from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import Scope
 
 from src.adapters.correo_smtp import SmtpCorreo
 from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
@@ -17,7 +19,18 @@ from src.infrastructure.config.settings import Settings
 from src.infrastructure.config.version import leer_commit
 from src.infrastructure.fastapi.cabeceras import CabecerasSeguridad
 from src.infrastructure.fastapi.formularios import registrar_formularios
-from src.infrastructure.fastapi.rutas import registrar_rutas
+from src.infrastructure.fastapi.rutas import es_adjunto_permitido, registrar_rutas
+
+
+class EstaticosSeguros(StaticFiles):
+    """Sirve `static/` tal cual, salvo los adjuntos de WordPress con extensión fuera de la lista permitida."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        if path.lower().startswith("wp-content/uploads/") and not es_adjunto_permitido(
+            path
+        ):
+            return PlainTextResponse("Not Found", status_code=404)
+        return await super().get_response(path, scope)
 
 
 def create_app(
@@ -46,17 +59,23 @@ def create_app(
 
     app.mount(
         "/static",
-        StaticFiles(directory=str(settings.directorio_estaticos)),
+        EstaticosSeguros(directory=str(settings.directorio_estaticos)),
         name="static",
     )
     servicio = ServicioFormularios(
         correo or SmtpCorreo.desde_settings(settings),
         limitador or LimitadorPorIP(),
-        TopesDiarios(settings.formularios_tope_diario, settings.formularios_tope_por_correo),
+        TopesDiarios(
+            settings.formularios_tope_diario, settings.formularios_tope_por_correo
+        ),
     )
     # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
     registrar_formularios(
-        app, servicio, plantillas, catalogo, settings.formularios_habilitados,
+        app,
+        servicio,
+        plantillas,
+        catalogo,
+        settings.formularios_habilitados,
         cookie_secure=settings.cookie_secure,
         base_url=settings.base_url,
     )
@@ -71,5 +90,7 @@ def create_app(
     app.add_middleware(CabecerasSeguridad)
     if settings.allowed_hosts:
         # Cabecera Host fuera de la lista: 400 antes de llegar a las rutas.
-        app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+        app.add_middleware(
+            TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts)
+        )
     return app
