@@ -4,7 +4,25 @@ import pytest
 
 @pytest.mark.parametrize(
     "consulta",
-    ["?s=test", "?author=1", "?page_id=2", "?xmlrpc=1", "?p=1", "?s="],
+    [
+        "?s=test",
+        "?author=1",
+        "?page_id=2",
+        "?xmlrpc=1",
+        "?p=1",
+        "?s=",
+        "?cat=1",
+        "?tag=x",
+        "?feed=rss2",
+        "?attachment_id=5",
+        "?m=201510",
+        "?paged=2",
+        "?replytocom=3",
+        "?preview=true",
+        "?pagename=x",
+        "?name=x",
+        "?year=2015&monthnum=10",
+    ],
 )
 @pytest.mark.parametrize("ruta", ["/", "/servicios/", "/nota-prueba/"])
 def test_query_de_wordpress_responde_404(cliente, ruta, consulta):

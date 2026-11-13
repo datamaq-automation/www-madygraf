@@ -21,7 +21,23 @@ from src.domain.contenido import (
 PREFIJO_GONE = "/prize"
 # Páginas del sitio viejo que no se publican: 410 y no redirigen a la portada (decisión del dueño, 22/10/2026).
 RUTAS_GONE = frozenset({"/clientes", "/hacete-socio", "/talleres", "/support-madygraf"})
-PREFIJOS_NO_ENCONTRADA = ("/wp-admin",)
+PREFIJOS_NO_ENCONTRADA = (
+    "/wp-admin",
+    "/wp-includes",
+    "/wp-json",
+    "/wp-login",
+    "/wp-signup",
+    "/wp-cron",
+    "/wp-config",
+    "/wp-content/plugins",
+    "/wp-content/themes",
+    "/xmlrpc",
+    "/phpmyadmin",
+    "/cgi-bin",
+    "/vendor/",
+)
+# Segmento que empieza con punto (.env, .git, .aws, .ssh): nunca contenido. `.well-known` queda afuera.
+PATRON_SEGMENTO_OCULTO = re.compile(r"(?:^|/)\.(?!well-known(?:/|$))")
 PATRON_PHP = re.compile(r"\.php(?:/|$)")
 PATRON_VARIAS_BARRAS = re.compile(r"/{2,}")
 CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
@@ -55,7 +71,11 @@ def _regla_fija(ruta: str) -> TipoResolucion | None:
     minuscula = ruta.lower()
     if minuscula.startswith(PREFIJO_GONE) or normalizar_ruta(minuscula) in RUTAS_GONE:
         return TipoResolucion.GONE
-    if minuscula.startswith(PREFIJOS_NO_ENCONTRADA) or PATRON_PHP.search(minuscula):
+    if (
+        minuscula.startswith(PREFIJOS_NO_ENCONTRADA)
+        or PATRON_PHP.search(minuscula)
+        or PATRON_SEGMENTO_OCULTO.search(minuscula)
+    ):
         return TipoResolucion.NO_ENCONTRADA
     return None
 
