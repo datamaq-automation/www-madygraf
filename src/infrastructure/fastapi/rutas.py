@@ -26,7 +26,28 @@ def es_adjunto_permitido(nombre: str) -> bool:
 
 # Parámetros de búsqueda y de consulta de WordPress: el sitio nuevo no los replica, así que responden 404
 # (no 200 con la portada). `?p=ID` migrado se redirige antes; un `p` sin mapear cae aquí.
-CLAVES_WORDPRESS = frozenset({"s", "author", "page_id", "xmlrpc", "p"})
+CLAVES_WORDPRESS = frozenset(
+    {
+        "s",
+        "author",
+        "page_id",
+        "xmlrpc",
+        "p",
+        "cat",
+        "tag",
+        "feed",
+        "attachment_id",
+        "m",
+        "paged",
+        "cpage",
+        "replytocom",
+        "preview",
+        "pagename",
+        "name",
+        "year",
+        "monthnum",
+    }
+)
 
 
 def _error(
