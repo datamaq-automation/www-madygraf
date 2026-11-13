@@ -29,9 +29,32 @@ def es_adjunto_permitido(nombre: str) -> bool:
 CLAVES_WORDPRESS = frozenset({"s", "author", "page_id", "xmlrpc", "p"})
 
 
+# Sondeos de bots: rutas de WordPress, scripts, secretos y respaldos. Responden con cuerpo mínimo, sin plantilla.
+PREFIJOS_SONDEO = ("/wp-", "/prize", "/xmlrpc", "/cgi-bin", "/phpmyadmin", "/vendor/", "/.")
+EXTENSIONES_SONDEO = frozenset(
+    {".php", ".asp", ".aspx", ".jsp", ".cgi", ".env", ".sql", ".bak", ".old", ".zip", ".tar", ".gz", ".rar", ".git", ".ini", ".log"}
+)
+MENSAJES_MINIMOS = {404: "Not Found", 410: "Gone"}
+
+
+def es_sondeo(ruta: str) -> bool:
+    minuscula = ruta.lower()
+    return minuscula.startswith(PREFIJOS_SONDEO) or (
+        PurePosixPath(minuscula).suffix in EXTENSIONES_SONDEO
+    )
+
+
 def _error(
     plantillas: Jinja2Templates, request: Request, codigo: int, mensaje: str
-) -> HTMLResponse:
+) -> HTMLResponse | Response:
+    # Un sondeo no necesita la página con menú y pie: cuerpo mínimo, sin plantilla.
+    if es_sondeo(request.url.path):
+        return Response(
+            MENSAJES_MINIMOS.get(codigo, "Error"),
+            status_code=codigo,
+            media_type="text/plain",
+            headers={"X-Robots-Tag": "noindex, nofollow"},
+        )
     respuesta = plantillas.TemplateResponse(
         request,
         "errores/error.html",
