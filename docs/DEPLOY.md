@@ -379,7 +379,7 @@ User=madygraf-app
 Group=madygraf-app
 WorkingDirectory=/opt/www-madygraf
 EnvironmentFile=/etc/www-madygraf/madygraf.env
-ExecStart=/opt/www-madygraf/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
+ExecStart=/opt/www-madygraf/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1 --no-server-header
 Restart=on-failure
 NoNewPrivileges=yes
 ProtectSystem=strict
