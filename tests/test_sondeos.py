@@ -89,3 +89,11 @@ def test_pagina_inexistente_normal_sigue_con_plantilla(cliente_real):
     respuesta = cliente_real.get("/esta-pagina-no-existe/", follow_redirects=False)
     assert respuesta.status_code == 404
     assert "text/html" in respuesta.headers["content-type"]
+
+
+@pytest.mark.parametrize("ruta", ["/", "/.env", "/prize/x", "/esta-pagina-no-existe/", "/health"])
+def test_cabeceras_de_aislamiento_en_toda_respuesta(cliente_real, ruta):
+    respuesta = cliente_real.get(ruta, follow_redirects=False)
+    assert respuesta.headers["cross-origin-opener-policy"] == "same-origin"
+    assert respuesta.headers["x-permitted-cross-domain-policies"] == "none"
+    assert "cross-origin-resource-policy" not in respuesta.headers
