@@ -128,17 +128,18 @@ def registrar_rutas(
                 destino = catalogo.destino_por_id_wordpress(int(id_wp))
                 if destino is not None:
                     return RedirectResponse(destino, status_code=301)
+        resolucion = catalogo.resolver(request.url.path)
+
+        # El 410 manda sobre la query: /prize/?s=x es spam conocido, no una búsqueda de WordPress.
+        if resolucion.tipo is TipoResolucion.GONE:
+            return _error(
+                plantillas, request, 410, "Este contenido ya no está disponible."
+            )
         if request.method in METODOS_CONTENIDO and CLAVES_WORDPRESS.intersection(
             request.query_params
         ):
             return _error(
                 plantillas, request, 404, "No encontramos la página que buscás."
-            )
-        resolucion = catalogo.resolver(request.url.path)
-
-        if resolucion.tipo is TipoResolucion.GONE:
-            return _error(
-                plantillas, request, 410, "Este contenido ya no está disponible."
             )
         if resolucion.tipo is TipoResolucion.NO_ENCONTRADA:
             return _error(
