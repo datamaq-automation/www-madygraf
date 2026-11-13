@@ -4,7 +4,7 @@ Todo lo que no es `/health`, `/salud`, `/sitemap.xml` o `/static/` pasa por `Cat
 """
 
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -16,6 +16,17 @@ from src.application.catalogo import Catalogo, TipoResolucion
 METODOS_CONTENIDO = frozenset({"GET", "HEAD"})
 METODOS_ATENDIDOS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 PREFIJO_ADJUNTOS = "/wp-content/uploads/"
+# Solo lo que el navegador muestra como dato: nada ejecutable (ni html, js, php ni svg, que puede traer script).
+EXTENSIONES_ADJUNTOS = frozenset({".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf"})
+
+
+def es_adjunto_permitido(nombre: str) -> bool:
+    """Extensión de la lista permitida, sin distinguir mayúsculas. `x.php.jpg` sí vale: termina en .jpg."""
+    return PurePosixPath(nombre.lower()).suffix in EXTENSIONES_ADJUNTOS
+
+# Parámetros de búsqueda y de consulta de WordPress: el sitio nuevo no los replica, así que responden 404
+# (no 200 con la portada). `?p=ID` migrado se redirige antes; un `p` sin mapear cae aquí.
+CLAVES_WORDPRESS = frozenset({"s", "author", "page_id", "xmlrpc", "p"})
 
 
 def _error(
@@ -44,6 +55,8 @@ def _adjunto(ruta: str, directorio: Path) -> Path | None:
         return None
     # Los archivos están en NFC; un enlace viejo puede venir en NFD ("Cata\u0301logo"). Ambas formas valen.
     nombre = unicodedata.normalize("NFC", ruta[len(PREFIJO_ADJUNTOS) :])
+    if not es_adjunto_permitido(nombre):
+        return None
     base = directorio.resolve()
     try:
         candidato = (base / nombre).resolve()
@@ -103,6 +116,12 @@ def registrar_rutas(
                 destino = catalogo.destino_por_id_wordpress(int(id_wp))
                 if destino is not None:
                     return RedirectResponse(destino, status_code=301)
+        if request.method in METODOS_CONTENIDO and CLAVES_WORDPRESS.intersection(
+            request.query_params
+        ):
+            return _error(
+                plantillas, request, 404, "No encontramos la página que buscás."
+            )
         resolucion = catalogo.resolver(request.url.path)
 
         if resolucion.tipo is TipoResolucion.GONE:
