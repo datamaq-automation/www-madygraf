@@ -11,6 +11,8 @@ CABECERAS_SEGURIDAD = [
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"x-frame-options", b"DENY"),
+    (b"cross-origin-opener-policy", b"same-origin"),
+    (b"x-permitted-cross-domain-policies", b"none"),
     (
         b"permissions-policy",
         b"camera=(), microphone=(), geolocation=(), interest-cohort=()",

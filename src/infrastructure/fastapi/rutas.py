@@ -50,9 +50,32 @@ CLAVES_WORDPRESS = frozenset(
 )
 
 
+# Sondeos de bots: rutas de WordPress, scripts, secretos y respaldos. Responden con cuerpo mínimo, sin plantilla.
+PREFIJOS_SONDEO = ("/wp-", "/prize", "/xmlrpc", "/cgi-bin", "/phpmyadmin", "/vendor/", "/.")
+EXTENSIONES_SONDEO = frozenset(
+    {".php", ".asp", ".aspx", ".jsp", ".cgi", ".env", ".sql", ".bak", ".old", ".zip", ".tar", ".gz", ".rar", ".git", ".ini", ".log"}
+)
+MENSAJES_MINIMOS = {404: "Not Found", 410: "Gone"}
+
+
+def es_sondeo(ruta: str) -> bool:
+    minuscula = ruta.lower()
+    return minuscula.startswith(PREFIJOS_SONDEO) or (
+        PurePosixPath(minuscula).suffix in EXTENSIONES_SONDEO
+    )
+
+
 def _error(
     plantillas: Jinja2Templates, request: Request, codigo: int, mensaje: str
-) -> HTMLResponse:
+) -> HTMLResponse | Response:
+    # Un sondeo no necesita la página con menú y pie: cuerpo mínimo, sin plantilla.
+    if es_sondeo(request.url.path):
+        return Response(
+            MENSAJES_MINIMOS.get(codigo, "Error"),
+            status_code=codigo,
+            media_type="text/plain",
+            headers={"X-Robots-Tag": "noindex, nofollow"},
+        )
     respuesta = plantillas.TemplateResponse(
         request,
         "errores/error.html",
@@ -62,6 +85,12 @@ def _error(
     # Las páginas de error no deben indexarse ni quedar en caché pública.
     respuesta.headers["X-Robots-Tag"] = "noindex, nofollow"
     return respuesta
+
+
+def es_consulta_local(request: Request) -> bool:
+    """Loopback sin X-Forwarded-For: el instalador. Lo que llega por el proxy público lleva XFF."""
+    cliente = request.client.host if request.client else ""
+    return cliente in {"127.0.0.1", "::1"} and "x-forwarded-for" not in request.headers
 
 
 def _adjunto(ruta: str, directorio: Path) -> Path | None:
@@ -94,10 +123,13 @@ def registrar_rutas(
     def health() -> dict[str, str]:
         return {"estado": "ok"}
 
-    # Lo consulta el instalador de despliegue: debe responder el commit que se acaba de activar.
+    # Lo consulta el instalador de despliegue por loopback: ahí responde el commit activo.
+    # Por el proxy público no se expone: Apache manda X-Forwarded-For y el cliente deja de ser loopback.
     @app.get("/salud", include_in_schema=False)
-    def salud() -> dict[str, str]:
-        return {"estado": "ok", "commit": commit}
+    def salud(request: Request) -> dict[str, str]:
+        if es_consulta_local(request):
+            return {"estado": "ok", "commit": commit}
+        return {"estado": "ok"}
 
     @app.get("/robots.txt", include_in_schema=False)
     def robots() -> Response:
