@@ -13,9 +13,10 @@ Nada de esto se aplica desde este repo.
 - **Rollback:** restaurar la unidad respaldada y reiniciar.
 - **Orden:** el cambio de la plantilla en el repo puede ir en un PR aparte; no se despliega solo.
 
-## 2. Apache: `X-Forwarded-For` con la IP del visitante
-- **Qué:** confirmar que el vhost manda `X-Forwarded-For` (ver `docs/DEPLOY.md`, TODO-VERIFICAR). De eso dependen el límite
-  de envíos por IP y que `/salud` no exponga el commit por el proxy público (el commit solo se muestra a loopback).
+## 2. Apache: `X-Forwarded-For` con la IP del visitante (ya verificado, sin cambio pendiente)
+- **Estado:** DevOps lo verificó: uvicorn corre con `--proxy-headers --forwarded-allow-ips=127.0.0.1` y toma la IP más a la derecha que no es
+  de confianza, la que agrega Apache; un XFF falso del cliente no la reemplaza. De eso dependen el límite de envíos por IP y que `/salud`
+  no exponga el commit por el proxy público (el commit solo se muestra a loopback). Solo se vuelve a comprobar si cambia la unidad o el vhost.
 - **Verificar:** `curl -4 https://<dominio>/salud` no debe traer `commit`; la consulta local sí.
 
 ## 3. Apache: ocultar la versión del servidor
