@@ -4,10 +4,14 @@ Lista corta de lo que el código de `www-madygraf` no puede resolver solo. Cada 
 **con OK previo del dueño** (comprobar `curl -4` a `madypack.com.ar` antes y después; hacer respaldo y tener rollback).
 Nada de esto se aplica desde este repo.
 
+> **Contexto (inventario corregido de DevOps):** madygraf.com **pasa por Cloudflare**. Lo que el público ve (cabeceras, bloqueos) lo decide
+> Cloudflare primero; el origen (el VPS) solo lo ven Cloudflare y quien entre directo por su IP. Cada punto abajo aclara a quién alcanza.
+
 ## 1. `--no-server-header` en uvicorn (unidad `madygraf-web.service`)
 - **Qué:** agregar `--no-server-header` a la línea `ExecStart` de la unidad instalada. La plantilla `deploy/madygraf-web.service`
   del repo ya lo lleva (rama `feat/unidad-sin-server-header`); en el servidor lo aplica DevOps.
-- **Por qué:** uvicorn responde `server: uvicorn`; no hace falta decirle a nadie qué servidor corre.
+- **Por qué:** uvicorn responde `server: uvicorn`. Es defensa en profundidad: para el público la cabecera `server` la reemplaza Cloudflare;
+  este cambio solo importa para quien accede directo al origen.
 - **Después:** `systemctl daemon-reload && systemctl restart madygraf-web`; verificar `curl -sI http://127.0.0.1:8010/health`
   (sin cabecera `server`) y `/salud` por loopback.
 - **Rollback:** restaurar la unidad respaldada y reiniciar.
@@ -21,7 +25,7 @@ Nada de esto se aplica desde este repo.
 
 ## 3. Apache: ocultar la versión del servidor
 - **Qué:** `ServerTokens Prod` y `ServerSignature Off` en la configuración de Apache/Ferozo, si el panel lo permite.
-- **Por qué:** misma razón que el punto 1, del lado del proxy público.
+- **Por qué:** misma razón que el punto 1: solo se ve en el acceso directo al origen (Cloudflare lo reemplaza para el público).
 
 ## 4. Cabeceras de caché de los 410/404 (opcional, a evaluar)
 - **Qué:** que Apache no cachee las respuestas 410 de `/prize*`; hoy la app manda `X-Robots-Tag: noindex, nofollow`.
@@ -53,6 +57,11 @@ Nada de esto se aplica desde este repo.
 - **Rollback:** restaurar el `.bak`, `httpd -t`, `graceful`, repetir `curl -4` a `/`.
 
 ## 6. fail2ban: de `dummy` a bloqueo, solo para el log de madygraf
+- **Aclaración importante (Cloudflare):** fail2ban lee la IP real (mod_remoteip con `CF-Connecting-IP`), pero banea con `iptables`, y eso solo corta a
+  quien entra **directo al origen**. Quien llega por Cloudflare entra desde IP de Cloudflare: para cortarlo hay que bloquear **en Cloudflare**
+  (acción de fail2ban que use la API de Cloudflare, o reglas WAF / Rate Limiting en el panel; ver sección 8). El token de API sería un
+  **secreto** (nunca por chat ni en el repo) y el cambio es **decisión del dueño**. Con iptables solo, el beneficio se limita al tráfico directo
+  (ver 9 para medir cuánto es).
 - **Qué:** en `jail.local`, para `apache-botsearch` y `apache-noscript`: `action = iptables-multiport` (o la acción de bloqueo que use el
   servidor; hoy es `dummy`), `logpath` apuntando **solo** al log de acceso/errores del vhost de madygraf, `maxretry = 5`, `findtime = 10m`,
   `bantime = 1h`, `ignoreip = 127.0.0.1/8 ::1 <IP del dueño y de DevOps>`.
@@ -66,6 +75,28 @@ Nada de esto se aplica desde este repo.
 - **Qué:** en el postrotate de Apache, cambiar `restart` por `graceful` (no corta las conexiones en curso).
 - **Probar:** `logrotate -d /etc/logrotate.d/<archivo>` (simulación) y, tras la rotación, `curl -4` a `/` y que el log nuevo reciba líneas.
 - **Rollback:** restaurar el archivo respaldado.
+
+## 8. Opciones en Cloudflare (DECISIÓN DEL DUEÑO; no se aplican sin su OK)
+Mismas rutas que fijan `tests/test_reglas_apache.py` y `tests/test_sondeos.py`; ninguna toca páginas, notas, adjuntos, `/salud` ni `/prize*`.
+- **WAF, regla personalizada (acción Block)**, expresión equivalente a las reglas de Apache del punto 5:
+  `(http.request.uri.path matches "^/wp-(admin|includes|json)(/|$)") or (http.request.uri.path matches "^/wp-(login|signup|cron|config|trackback|comments-post|mail)") or (http.request.uri.path matches "^/wp-content/(plugins|themes|mu-plugins|upgrade)/") or (starts_with(lower(http.request.uri.path), "/xmlrpc")) or (http.request.uri.path contains "/." and not starts_with(http.request.uri.path, "/.well-known/")) or (lower(http.request.uri.path) matches "\\.php[0-9]?(/|$)") or (lower(http.request.uri.path) matches "^/(phpmyadmin|pma|cgi-bin|vendor)(/|$)")`
+  (Cloudflare usa RE2, sin lookahead: los segmentos ocultos `.env`, `.git`, etc. se cortan con `contains "/."` salvo `/.well-known/`.)
+- **Rate Limiting por IP:** p. ej. 30 peticiones a esas mismas rutas en 10 minutos por IP, acción Block o Managed Challenge por 1 hora.
+  Verificar antes con el modo Log, si el plan lo permite.
+- **Probar:** los mismos `curl -4` del punto 5 contra el dominio público (200 en legítimas, bloqueo en sondeos) y mirar Security > Events.
+- **Rollback:** desactivar la regla en el panel (inmediato).
+
+## 9. Medir cuánto llega directo al origen (propuesta previa)
+- **Qué:** cambiar el formato del log de madygraf a `combined_cip` (incluye la IP del cliente real y la de la conexión), para ver qué parte del
+  tráfico no pasa por Cloudflare. Cambio de Apache; respaldo, `httpd -t`, `graceful` y rollback como en el punto 5.
+- **Para qué:** decide si vale la pena el punto 10 y cuánto aporta fail2ban con iptables.
+
+## 10. Restringir 80/443 del origen a los rangos de Cloudflare (DECISIÓN DEL DUEÑO; propuesta)
+- **Qué:** que el firewall del VPS acepte 80/443 solo desde los rangos publicados de Cloudflare, para que nadie pueda saltearlo.
+- **Revisar antes:** validación ACME/Let's Encrypt (si usa HTTP-01 desde fuera), el panel Ferozo, y otros subdominios o servicios del mismo
+  servidor que no pasen por Cloudflare (por ejemplo `vault.madygraf.com`), para no dejarlos inaccesibles. Mantener los rangos actualizados.
+- **Riesgo:** toca firewall y accesos (decisión del dueño). Con respaldo de reglas y acceso de consola a mano para revertir.
+- **Rollback:** restaurar las reglas de firewall respaldadas.
 
 ## No hay que hacer en el servidor
 Las rutas del sitio viejo (410, 404, redirecciones, queries de WordPress) viven en la app: se resuelven con código y despliegue normal.
