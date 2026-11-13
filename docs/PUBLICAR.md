@@ -55,8 +55,9 @@ Regla general: no tocar el servidor sin OK previo del dueño. Si un paso falla, 
 
 1. Aplicar la opción B de `docs/DEPLOY.md` §5 (vhost `madygraf.com.conf`), con su `.bak-…`.
 2. `httpd -t` antes de recargar. Recargar con `apachectl graceful` solo cuando el dueño lo apruebe.
-3. El proxy manda `X-Forwarded-For` con la IP del visitante. Confirmarlo: el límite de formularios
-   (5 por hora, por /64 en IPv6) depende de eso (`docs/DEPLOY.md` §9).
+3. El proxy manda `X-Forwarded-For` con la IP del visitante (verificado por DevOps: uvicorn toma la IP más a la derecha
+   que no es de confianza, la que agrega Apache; un XFF falso del cliente no la reemplaza). El límite de formularios
+   (5 por hora, por /64 en IPv6) depende de eso (`docs/DEPLOY.md` §9). Volver a comprobarlo si cambia la unidad o el vhost.
 4. Con Cloudflare delante: `mod_remoteip` con los rangos de Cloudflare como confiables. La app no lee
    `CF-Connecting-IP`; Apache resuelve la IP y la pasa como `X-Forwarded-For`.
 5. Límite de tasa general (escaneos, fuerza bruta): va en Apache, no en la app.
