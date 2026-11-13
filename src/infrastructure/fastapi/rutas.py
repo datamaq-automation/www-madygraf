@@ -26,7 +26,28 @@ def es_adjunto_permitido(nombre: str) -> bool:
 
 # Parámetros de búsqueda y de consulta de WordPress: el sitio nuevo no los replica, así que responden 404
 # (no 200 con la portada). `?p=ID` migrado se redirige antes; un `p` sin mapear cae aquí.
-CLAVES_WORDPRESS = frozenset({"s", "author", "page_id", "xmlrpc", "p"})
+CLAVES_WORDPRESS = frozenset(
+    {
+        "s",
+        "author",
+        "page_id",
+        "xmlrpc",
+        "p",
+        "cat",
+        "tag",
+        "feed",
+        "attachment_id",
+        "m",
+        "paged",
+        "cpage",
+        "replytocom",
+        "preview",
+        "pagename",
+        "name",
+        "year",
+        "monthnum",
+    }
+)
 
 
 # Sondeos de bots: rutas de WordPress, scripts, secretos y respaldos. Responden con cuerpo mínimo, sin plantilla.
@@ -66,6 +87,12 @@ def _error(
     return respuesta
 
 
+def es_consulta_local(request: Request) -> bool:
+    """Loopback sin X-Forwarded-For: el instalador. Lo que llega por el proxy público lleva XFF."""
+    cliente = request.client.host if request.client else ""
+    return cliente in {"127.0.0.1", "::1"} and "x-forwarded-for" not in request.headers
+
+
 def _adjunto(ruta: str, directorio: Path) -> Path | None:
     """Archivo migrado de WordPress en su ruta original. Nunca sale de `directorio`."""
     if not ruta.startswith(PREFIJO_ADJUNTOS):
@@ -96,10 +123,13 @@ def registrar_rutas(
     def health() -> dict[str, str]:
         return {"estado": "ok"}
 
-    # Lo consulta el instalador de despliegue: debe responder el commit que se acaba de activar.
+    # Lo consulta el instalador de despliegue por loopback: ahí responde el commit activo.
+    # Por el proxy público no se expone: Apache manda X-Forwarded-For y el cliente deja de ser loopback.
     @app.get("/salud", include_in_schema=False)
-    def salud() -> dict[str, str]:
-        return {"estado": "ok", "commit": commit}
+    def salud(request: Request) -> dict[str, str]:
+        if es_consulta_local(request):
+            return {"estado": "ok", "commit": commit}
+        return {"estado": "ok"}
 
     @app.get("/robots.txt", include_in_schema=False)
     def robots() -> Response:
@@ -130,17 +160,18 @@ def registrar_rutas(
                 destino = catalogo.destino_por_id_wordpress(int(id_wp))
                 if destino is not None:
                     return RedirectResponse(destino, status_code=301)
+        resolucion = catalogo.resolver(request.url.path)
+
+        # El 410 manda sobre la query: /prize/?s=x es spam conocido, no una búsqueda de WordPress.
+        if resolucion.tipo is TipoResolucion.GONE:
+            return _error(
+                plantillas, request, 410, "Este contenido ya no está disponible."
+            )
         if request.method in METODOS_CONTENIDO and CLAVES_WORDPRESS.intersection(
             request.query_params
         ):
             return _error(
                 plantillas, request, 404, "No encontramos la página que buscás."
-            )
-        resolucion = catalogo.resolver(request.url.path)
-
-        if resolucion.tipo is TipoResolucion.GONE:
-            return _error(
-                plantillas, request, 410, "Este contenido ya no está disponible."
             )
         if resolucion.tipo is TipoResolucion.NO_ENCONTRADA:
             return _error(
