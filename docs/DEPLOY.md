@@ -91,19 +91,21 @@ archivo que se comprometió. No se edita, no se copia ni se restaura desde esta 
 
 ### Cabeceras de seguridad: una sola fuente
 
-La app manda estas cinco cabeceras, una vez por respuesta (`src/infrastructure/fastapi/cabeceras.py`):
+La app manda estas siete cabeceras, una vez por respuesta (`src/infrastructure/fastapi/cabeceras.py`):
 
 - `Content-Security-Policy`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`
 - `Permissions-Policy`
+- `Cross-Origin-Opener-Policy: same-origin`
+- `X-Permitted-Cross-Domain-Policies: none`
 
 La app **no** manda `Strict-Transport-Security`. HSTS lo pone solo Apache.
 
-En el vhost que se aplique, Apache **quita** solo cuatro de ellas (`Header unset`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. Esas cuatro son las que la propuesta de Apache repetiría. `Content-Security-Policy` **no** se quita: Apache no la toca, y quitarla dejaría la página sin CSP. Apache **deja** HSTS con `max-age=300`, que solo él pone. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta con esas cuatro líneas. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
+En el vhost que se aplique, Apache **quita** solo cuatro de las siete (`Header unset`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. Esas cuatro son las que la propuesta de Apache repetiría. `Content-Security-Policy` **no** se quita: Apache no la toca, y quitarla dejaría la página sin CSP. Apache **deja** HSTS con `max-age=300`, que solo él pone. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta con esas cuatro líneas. `Cross-Origin-Opener-Policy` y `X-Permitted-Cross-Domain-Policies` no están en esas cuatro: si el vhost las agrega, hay que quitarlas también o se duplican. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
 
-Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las cinco de la app debe aparecer una vez, y `Strict-Transport-Security` también una vez (la pone Apache).
+Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las siete de la app debe aparecer una vez, y `Strict-Transport-Security` también una vez (la pone Apache).
 
 ### Opción B: pasos del dueño (comandos exactos)
 
@@ -196,6 +198,39 @@ curl -4 -sI https://madygraf.com/ | head -1
 - Reemplazar `AAAAMMDD-HHMMSS` por el nombre del respaldo del paso 1.
 - Recargar sólo si `httpd -t` dio `Syntax OK`.
 - Esperado tras el rollback: la portada vuelve al estado anterior al cambio.
+
+### Cloudflare delante: IP real del visitante y origen cerrado
+
+Plantilla para DevOps y el dueño; no se aplica sin OK previo. Aplica solo si Cloudflare va delante (`docs/PUBLICAR.md` §5).
+La app no lee `CF-Connecting-IP`: Apache resuelve la IP real con `mod_remoteip` y `mod_proxy` la pasa como `X-Forwarded-For`
+(uvicorn toma la IP más a la derecha que no es de confianza). Sin esto, todos los visitantes llegan con IP de Cloudflare y
+comparten un solo cupo de formularios (5 por hora).
+
+1. Bajar los rangos vigentes desde las listas oficiales, no copiarlos de memoria (cambian): `https://www.cloudflare.com/ips-v4`
+   y `https://www.cloudflare.com/ips-v6`. Guardarlos, uno por línea, en `/opt/apache/conf/cloudflare-ips.txt`.
+2. Confirmar que el módulo está cargado: `/opt/apache/bin/httpd -M | grep remoteip`. Si no aparece, cargarlo (`LoadModule remoteip_module ...`).
+3. En el vhost de madygraf.com, con respaldo `.bak-…` previo:
+
+   ```apache
+   RemoteIPHeader CF-Connecting-IP
+   RemoteIPTrustedProxyList /opt/apache/conf/cloudflare-ips.txt
+   ```
+
+   `mod_remoteip` solo cree en `CF-Connecting-IP` si la conexión viene de un rango de esa lista. Un acceso directo no lo logra.
+4. `httpd -t` y recargar solo con OK del dueño (`apachectl graceful`). Rollback: restaurar el `.bak-…`, como en la sección 8.
+5. Verificar con **dos IP distintas**: pedir una página desde la PC y otra desde un celular con datos móviles (IP de otra red) y
+   mirar el registro de acceso de Apache, que debe mostrar dos IP de cliente distintas (no la de Cloudflare). Si el formato de log
+   usa `%h` o `%a`, ambos reflejan la IP resuelta por `mod_remoteip`. Resultado esperado: dos IP distintas. Si aparece la misma
+   en ambas (o la de Cloudflare), **no** abrir los formularios: el límite por IP quedaría compartido.
+6. Origen cerrado: con el firewall limitado a los rangos de Cloudflare (cambio del dueño; no está en este repo), desde una
+   máquina que **no** sea de Cloudflare:
+
+   ```bash
+   curl -4 -sS --max-time 10 --resolve madygraf.com:443:IP_DEL_ORIGEN https://madygraf.com/ -o /dev/null -w '%{http_code}\n'
+   ```
+
+   Esperado: falla (tiempo agotado o conexión rechazada). Si responde `200`, el origen sigue aceptando tráfico directo y
+   se saltea Cloudflare. Pegar de vuelta: el resultado y la línea del firewall que lo limita.
 
 ## 6. Pasos de despliegue (con OK del dueño)
 
