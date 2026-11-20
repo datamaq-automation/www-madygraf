@@ -36,8 +36,12 @@ MENSAJE_CAMPO = "Revisá este campo."
 
 
 def _origen_de_mismo_sitio(request: Request, base_url: str) -> bool:
-    """Rechaza un POST de otro sitio: Sec-Fetch-Site cross-site, o Origin distinto del sitio público."""
-    if request.headers.get("sec-fetch-site") == "cross-site":
+    """Rechaza un POST que no sea del mismo origen.
+
+    Sec-Fetch-Site cross-site o same-site (otro subdominio, como juegoteca.madygraf.com) se rechaza: el formulario
+    es relativo y el navegador manda same-origin. También se rechaza un Origin distinto del sitio público.
+    """
+    if request.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
         return False
     origen = request.headers.get("origin")
     return origen is None or origen == base_url
