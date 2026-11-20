@@ -3,6 +3,7 @@
 Se cuentan los intentos de envío que pasaron validación (los rechazados por
 validación o por el campo trampa no consumen cupo). Al reiniciar el proceso el
 contador se pierde; es aceptable para este volumen y no persiste datos.
+La memoria está acotada: purga periódica de las IP vencidas y un máximo de entradas.
 """
 
 import ipaddress
@@ -34,10 +35,15 @@ class LimitadorPorIP:
         maximo: int = 5,
         ventana_segundos: float = 3600.0,
         reloj: Callable[[], float] = time.monotonic,
+        max_entradas: int = 10_000,
     ) -> None:
         self._maximo = maximo
         self._ventana = ventana_segundos
         self._reloj = reloj
+        self._max_entradas = max_entradas
+        # La purga completa cuesta O(n): se hace como mucho una vez cada décima de ventana.
+        self._intervalo_purga = ventana_segundos / 10
+        self._ultima_purga = float("-inf")
         self._intentos: dict[str, deque[float]] = {}
         self._lock = Lock()
 
@@ -45,7 +51,11 @@ class LimitadorPorIP:
         """Registra un intento y devuelve True si está dentro del límite."""
         with self._lock:
             ahora = self._reloj()
-            self._purgar(ahora)
+            if ahora - self._ultima_purga >= self._intervalo_purga:
+                self._purgar(ahora)
+                self._ultima_purga = ahora
+            if ip not in self._intentos and len(self._intentos) >= self._max_entradas:
+                self._descartar_mas_antigua()
             intentos = self._intentos.setdefault(ip, deque())
             while intentos and ahora - intentos[0] >= self._ventana:
                 intentos.popleft()
@@ -53,6 +63,10 @@ class LimitadorPorIP:
                 return False
             intentos.append(ahora)
             return True
+
+    def _descartar_mas_antigua(self) -> None:
+        """Tope duro de memoria: ante un barrido de IP se descarta la entrada más antigua (su cupo vuelve a cero)."""
+        del self._intentos[next(iter(self._intentos))]
 
     def _purgar(self, ahora: float) -> None:
         """Quita las IP sin intentos vigentes para acotar la memoria."""
