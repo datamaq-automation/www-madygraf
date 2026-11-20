@@ -59,6 +59,13 @@ def test_sec_fetch_site_cross_site_responde_403(cliente_formularios, correo):
     assert correo.enviados == []
 
 
+def test_sec_fetch_site_same_site_responde_403(cliente_formularios, correo):
+    # Otro subdominio del mismo dominio registrable (p. ej. juegoteca.madygraf.com) tampoco puede enviar.
+    respuesta = _post(cliente_formularios, {"Sec-Fetch-Site": "same-site"})
+    assert respuesta.status_code == 403
+    assert correo.enviados == []
+
+
 def test_cuerpo_sin_content_length_responde_411(cliente_formularios, correo):
     datos = f"nombre=Ana&email=ana%40example.com&mensaje=hola&csrf_token={_token(cliente_formularios)}"
 
