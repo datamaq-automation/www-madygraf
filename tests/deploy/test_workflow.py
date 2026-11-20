@@ -64,6 +64,17 @@ def test_pytest_y_ci_local_se_ejecutan_con_hashes(flujo: dict) -> None:
     assert any(p.get("run") == "./scripts/ci.sh" for p in _pasos(ci))
 
 
+def test_auditoria_de_dependencias_es_informativa_y_nada_depende_de_ella(flujo: dict) -> None:
+    auditoria = flujo["jobs"]["auditoria-dependencias"]
+    assert auditoria["permissions"] == {"contents": "read"}
+    pasos_auditoria = [p for p in _pasos(auditoria) if "pip-audit" in p.get("run", "")]
+    assert pasos_auditoria and all(p.get("continue-on-error") is True for p in pasos_auditoria)
+    for nombre, job in flujo["jobs"].items():
+        necesita = job.get("needs", [])
+        necesita = [necesita] if isinstance(necesita, str) else necesita
+        assert "auditoria-dependencias" not in necesita, nombre
+
+
 def test_el_despliegue_esta_apagado_por_defecto(flujo: dict) -> None:
     condicion = flujo["jobs"]["desplegar"]["if"]
     assert "vars.MADYGRAF_DEPLOY_HABILITADO == 'true'" in condicion
