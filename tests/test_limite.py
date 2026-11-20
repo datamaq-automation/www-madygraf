@@ -52,3 +52,26 @@ def test_ips_sin_intentos_vigentes_se_liberan_de_la_memoria():
     reloj.ahora += 61
     limitador.permitir("198.51.100.3")
     assert set(limitador._intentos) == {"198.51.100.3"}
+
+
+def test_la_purga_completa_no_corre_en_cada_peticion():
+    reloj = Reloj()
+    limitador = LimitadorPorIP(maximo=5, ventana_segundos=3600, reloj=reloj)
+    llamadas = []
+    original = limitador._purgar
+    limitador._purgar = lambda ahora: (llamadas.append(ahora), original(ahora))[1]
+    for i in range(100):
+        limitador.permitir(f"198.51.100.{i}")
+    assert len(llamadas) == 1  # el reloj no avanzó: solo la primera vez
+    reloj.ahora += 361  # pasa una décima de ventana
+    limitador.permitir("198.51.100.200")
+    assert len(llamadas) == 2
+
+
+def test_la_memoria_tiene_un_tope_de_entradas():
+    limitador = LimitadorPorIP(maximo=5, ventana_segundos=3600, reloj=Reloj(), max_entradas=50)
+    for i in range(500):
+        assert limitador.permitir(f"2001:db8:{i:x}::/64") is True
+    assert len(limitador._intentos) <= 50
+    # Las más recientes siguen contadas.
+    assert "2001:db8:1f3::/64" in limitador._intentos
