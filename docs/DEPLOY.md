@@ -244,7 +244,8 @@ curl -4 -sI https://madygraf.com/ | head -1
   (`deploy/instalar.sh`, `MADY_SALUD_URL` por defecto `http://127.0.0.1:8010/salud`) consulta sin
   cabecera `Host` público; sin esos dos valores la app responde `400 Invalid host header`, el chequeo
   falla y la reversión también. Ejemplo: `ALLOWED_HOSTS=madygraf.com,www.madygraf.com,127.0.0.1,localhost`.
-  Mejora pendiente (no aplicada): que el chequeo mande `Host: madygraf.com`, para no depender de la lista.
+  Resuelto: el chequeo manda `Host: madygraf.com` (`MADY_SALUD_HOST`, configurable), así que ya no depende de la lista;
+  conviene seguir incluyendo `127.0.0.1` y `localhost` por otros chequeos manuales.
 
 ## 10. Ejecución por el dueño
 

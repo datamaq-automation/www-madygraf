@@ -63,6 +63,7 @@ def entorno(tmp_path: Path) -> Iterator[Entorno]:
                 self.send_response(404)
                 self.end_headers()
                 return
+            (servido.parent / "host-salud.txt").write_text(self.headers.get("Host", ""))
             # Con espacios a propósito: el chequeo del instalador no depende del formato exacto.
             cuerpo = json.dumps(
                 {"estado": "ok", "commit": servido.read_text()}
@@ -398,6 +399,7 @@ def test_argumentos_maliciosos_salen_con_uso(
         {"MADY_PUERTO": "abc"},
         {"MADY_SALUD_URL": "http://ejemplo.test/salud"},
         {"MADY_SALUD_URL": "http://127.0.0.1:8010/api/salud"},
+        {"MADY_SALUD_HOST": "ma dy;x"},
         {"MADY_CONSERVAR": "0"},
         {"MADY_USAR_SUDO": "si"},
     ],
@@ -531,3 +533,22 @@ def test_path_hostil_no_cambia_las_herramientas(
     assert resultado.returncode == 0, resultado.stderr
     assert not marca.exists()
     assert _activo(entorno) == A
+
+
+def test_el_chequeo_de_salud_manda_el_host_publico(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    # Con ALLOWED_HOSTS definido, un Host de loopback daría 400: el chequeo manda el público.
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert (entorno.raiz.parent / "host-salud.txt").read_text() == "madygraf.com"
+
+
+def test_el_host_del_chequeo_de_salud_es_configurable(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, MADY_SALUD_HOST="www.madygraf.com")
+    assert resultado.returncode == 0, resultado.stderr
+    assert (entorno.raiz.parent / "host-salud.txt").read_text() == "www.madygraf.com"

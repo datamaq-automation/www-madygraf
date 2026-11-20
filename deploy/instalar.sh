@@ -31,6 +31,7 @@ MADY_PYTHON="${MADY_PYTHON:-python3.12}"
 MADY_SYSTEMCTL="${MADY_SYSTEMCTL:-/usr/bin/systemctl}"
 MADY_USAR_SUDO="${MADY_USAR_SUDO:-1}" # 1: systemctl con "sudo -n" (regla de sudoers acotada)
 MADY_SALUD_URL="${MADY_SALUD_URL:-}"  # por defecto http://127.0.0.1:$MADY_PUERTO/salud
+MADY_SALUD_HOST="${MADY_SALUD_HOST:-madygraf.com}" # Host que manda el chequeo; así no depende de ALLOWED_HOSTS
 MADY_REINTENTOS="${MADY_REINTENTOS:-15}"
 MADY_ESPERA="${MADY_ESPERA:-2}"
 
@@ -108,6 +109,8 @@ if [ -z "$MADY_SALUD_URL" ]; then
 fi
 [[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/salud$ ]] \
   || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /salud"
+[[ "$MADY_SALUD_HOST" =~ ^[A-Za-z0-9.-]+$ ]] \
+  || die "MADY_SALUD_HOST debe ser un nombre de host simple"
 
 RELEASES="$MADY_RAIZ/releases"
 CURRENT="$MADY_RAIZ/current"
@@ -144,7 +147,7 @@ verificar_salud() {
   # Espera a que /salud reporte el commit pedido (el valor ya fue validado como hexadecimal).
   local i cuerpo
   for ((i = 1; i <= MADY_REINTENTOS; i++)); do
-    cuerpo="$(curl -fsS --max-time 5 "$MADY_SALUD_URL" 2>/dev/null || true)"
+    cuerpo="$(curl -fsS --max-time 5 -H "Host: $MADY_SALUD_HOST" "$MADY_SALUD_URL" 2>/dev/null || true)"
     if [[ "$cuerpo" =~ \"commit\"[[:space:]]*:[[:space:]]*\"$1\" ]]; then
       return 0
     fi
