@@ -22,10 +22,22 @@ Reglas propias:
 - Si una tarea mezcla dos cosas, se parte en dos commits.
 - Antes de cada commit: `git status` y `git diff --staged` para revisar que solo entra lo previsto.
 - Mensajes en español, formato `tipo(ámbito): descripción` (como en www-madypack).
-- No se hace `git push` ni se crean remotos desde la sesión de desarrollo.
+- No se crean remotos desde la sesión de desarrollo. El push y los PR siguen el flujo de ramas de abajo.
 - No se commitea `legacy/` (material crudo del sitio viejo), `.env` ni credenciales.
 - Tests: `./venv/bin/python -m pytest` desde la raíz del subrepo.
 - CI local: `./scripts/ci.sh` corre ruff (si está configurado) y pytest; sale con 0 solo si todo pasa.
+
+## Flujo de ramas (trunk-based)
+
+- `main` es la rama por defecto y la única de integración. Las ramas de trabajo salen de `main`.
+- `develop` está congelada desde el 16/11/2026: no recibe PR ni merges y no se borra.
+- Push solo de ramas de feature (nunca `main`), sin forzar, y PR hacia `main` con `gh`.
+- Ningún PR supera 400 líneas cambiadas (adiciones más borrados, tests incluidos). Lo mayor se parte en PRs apilados.
+- Los merges los hace la orquestadora, por tanda, con CI en verde y mergeable. La autorización de merge se da
+  por tanda desde la sesión orquestadora (`CLAUDE.md` del repo padre, 16/11/2026). No se mergea por cuenta propia.
+- Los pasos internos (ramas, PR, tests, docs) no piden confirmación: se hacen y se reportan después.
+- Al mergear, la rama de feature se borra en remoto y en local. Nunca se borra `main`.
+- "Automatically delete head branches" del repo solo se activa con decisión explícita del dueño.
 
 ## Canal de comunicación
 
