@@ -47,6 +47,49 @@ def test_wordpress_y_php_responden_404(cliente, ruta):
     assert respuesta.status_code == 404
 
 
+@pytest.mark.parametrize(
+    "ruta",
+    [
+        "/index.php?prize/123",
+        "/index.php?/prize/123",
+        "/index.php?//prize/123",
+        "/index.php?PRIZE/7",
+        "/index.php?prize%2F123",
+        "/?prize/1",
+        "/?//prize/1",
+    ],
+)
+def test_prize_en_la_query_responde_410(cliente, ruta):
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 410
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    ["/?xxxxx/a123456.html", "/?Abc/Z9.html", "/?ABCDEF/b1.html"],
+)
+def test_firma_de_spam_en_la_portada_responde_410(cliente, ruta):
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 410
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    ["/?utm_source=x", "/?utm_source=x&utm_medium=y", "/?fbclid=abc", "/?gclid=abc"],
+)
+def test_portada_con_query_legitima_sigue_200(cliente, ruta):
+    assert cliente.get(ruta, follow_redirects=False).status_code == 200
+
+
+def test_portada_sin_query_sigue_200(cliente):
+    assert cliente.get("/", follow_redirects=False).status_code == 200
+
+
+def test_firma_de_portada_fuera_de_la_raiz_no_da_410(cliente):
+    respuesta = cliente.get("/contacto/?xxxxx/a123456.html", follow_redirects=False)
+    assert respuesta.status_code != 410
+
+
 def test_wp_login_responde_404_aunque_sea_post(cliente):
     respuesta = cliente.post("/wp-login.php", follow_redirects=False)
     assert respuesta.status_code == 404
