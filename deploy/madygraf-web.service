@@ -25,7 +25,6 @@ RestartSec=3
 
 # Límites de recursos (valores propuestos; el dueño aprueba la unidad). Portables a systemd 239.
 MemoryMax=256M
-MemoryHigh=192M
 TasksMax=96
 LimitNOFILE=1024
 

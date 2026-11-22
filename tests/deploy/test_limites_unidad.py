@@ -7,7 +7,6 @@ DOCS = RAIZ / "docs" / "DEPLOY.md"
 
 DIRECTIVAS = (
     "MemoryMax=256M",
-    "MemoryHigh=192M",
     "TasksMax=96",
     "LimitNOFILE=1024",
 )

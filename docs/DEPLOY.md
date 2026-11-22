@@ -415,8 +415,7 @@ ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastap
 Restart=on-failure
 # MemoryMax: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
 MemoryMax=256M
-# MemoryHigh: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
-MemoryHigh=192M
+# MemoryHigh no se usa: en cgroup v1 (servidor actual) no tiene efecto. Agregarla solo si el servidor pasa a cgroup v2.
 # TasksMax: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
 TasksMax=96
 # LimitNOFILE: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
