@@ -41,6 +41,10 @@ PATRON_SEGMENTO_OCULTO = re.compile(r"(?:^|/)\.(?!well-known(?:/|$))")
 PATRON_PHP = re.compile(r"\.php(?:/|$)")
 PATRON_VARIAS_BARRAS = re.compile(r"/{2,}")
 CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
+# Spam que llega en la query (Googlebot lo reintenta): `/index.php?prize/N`, `/?//prize/N`, `/?prize%2FN`.
+PATRON_QUERY_PRIZE = re.compile(r"(?:/|%2F)*prize(?:/|%2F)", re.IGNORECASE)
+# Spam de la portada: `/?xxxxx/a123456.html`. Solo vale en la raíz; en otras rutas no cambia nada.
+PATRON_QUERY_SPAM_RAIZ = re.compile(r"[A-Za-z]+/[A-Za-z]\d+\.html")
 
 
 class TipoResolucion(StrEnum):
@@ -64,6 +68,16 @@ class Resolucion:
 class EntradaSitemap:
     ruta: str
     fecha: date | None = None
+
+
+def es_spam_query(ruta: str, query: str) -> bool:
+    """Query de spam conocida que se responde 410, con la query cruda (sin decodificar).
+
+    `prize/...` vale en cualquier ruta, con o sin barras. El patrón de la raíz solo en `/`.
+    """
+    if PATRON_QUERY_PRIZE.match(query):
+        return True
+    return ruta == "/" and PATRON_QUERY_SPAM_RAIZ.fullmatch(query) is not None
 
 
 def _regla_fija(ruta: str) -> TipoResolucion | None:

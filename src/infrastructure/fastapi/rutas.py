@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 
 from src.adapters.markdown import renderizar_markdown
-from src.application.catalogo import Catalogo, TipoResolucion
+from src.application.catalogo import Catalogo, TipoResolucion, es_spam_query
 
 METODOS_CONTENIDO = frozenset({"GET", "HEAD"})
 METODOS_ATENDIDOS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -151,6 +151,11 @@ def registrar_rutas(
 
     @app.api_route("/{ruta:path}", methods=METODOS_ATENDIDOS, include_in_schema=False)
     def despachar(request: Request) -> Response:
+        # Spam en la query (prize/N, o la firma de la portada): 410 antes que cualquier otra regla.
+        if es_spam_query(request.url.path, request.url.query):
+            return _error(
+                plantillas, request, 410, "Este contenido ya no está disponible."
+            )
         if request.method in METODOS_CONTENIDO:
             adjunto = _adjunto(request.url.path, directorio_adjuntos)
             if adjunto is not None:
