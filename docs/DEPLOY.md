@@ -411,8 +411,15 @@ User=madygraf-app
 Group=madygraf-app
 WorkingDirectory=/opt/www-madygraf
 EnvironmentFile=/etc/www-madygraf/madygraf.env
-ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
+ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1 --limit-concurrency 200 --timeout-keep-alive 5 --timeout-graceful-shutdown 15
 Restart=on-failure
+# MemoryMax: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
+MemoryMax=256M
+# MemoryHigh no se usa: en cgroup v1 (servidor actual) no tiene efecto. Agregarla solo si el servidor pasa a cgroup v2.
+# TasksMax: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
+TasksMax=96
+# LimitNOFILE: systemd desde la versión por verificar en la unidad de prueba (servidor con systemd 239).
+LimitNOFILE=1024
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
