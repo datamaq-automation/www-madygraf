@@ -43,8 +43,9 @@ PATRON_VARIAS_BARRAS = re.compile(r"/{2,}")
 CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
 # Spam que llega en la query (Googlebot lo reintenta): `/index.php?prize/N`, `/?//prize/N`, `/?prize%2FN`.
 PATRON_QUERY_PRIZE = re.compile(r"(?:/|%2F)*prize(?:/|%2F)", re.IGNORECASE)
-# Spam de la portada: `/?xxxxx/a123456.html`. Solo vale en la raíz; en otras rutas no cambia nada.
-PATRON_QUERY_SPAM_RAIZ = re.compile(r"[A-Za-z]+/[A-Za-z]\d+\.html")
+# Spam de la portada: `/?xxxxx/a123456.html`, con letra opcional antes de los dígitos (hasta 7 en los logs)
+# y barras finales opcionales. Solo vale en la raíz; en otras rutas no cambia nada.
+PATRON_QUERY_SPAM_RAIZ = re.compile(r"[A-Za-z]+/[A-Za-z]?\d+\.html/*")
 # Páginas inyectadas de la red de casinos y apuestas: `/<slug>-NNNNNN`. Un solo segmento, en minúsculas.
 PATRON_SPAM_SLUG = re.compile(r"/[a-z0-9-]+-\d{6}/?")
 # Rutas viejas de WordPress de un segmento que ya no existen (archivo por año, categorías, autores).
