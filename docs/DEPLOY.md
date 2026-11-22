@@ -274,13 +274,9 @@ comparten un solo cupo de formularios (5 por hora).
 - Límite de tasa general (escaneos, fuerza bruta): **no está en la app**. La contención va en Apache
   (la analiza DevOps). La app solo responde 404/410 a los patrones conocidos.
 - `ALLOWED_HOSTS` (sección 3): queda vacía hasta que el dueño o DevOps definan los hosts públicos.
-- **Dependencia del chequeo de salud (incidente 10/11/2026, deploy de 7d374c6 revertido):** con
-  `ALLOWED_HOSTS` definido, la lista **tiene que incluir `127.0.0.1` y `localhost`**. El instalador
-  (`deploy/instalar.sh`, `MADY_SALUD_URL` por defecto `http://127.0.0.1:8010/salud`) consulta sin
-  cabecera `Host` público; sin esos dos valores la app responde `400 Invalid host header`, el chequeo
-  falla y la reversión también. Ejemplo: `ALLOWED_HOSTS=madygraf.com,www.madygraf.com,127.0.0.1,localhost`.
-  Resuelto: el chequeo manda `Host: madygraf.com` (`MADY_SALUD_HOST`, configurable), así que ya no depende de la lista;
-  conviene seguir incluyendo `127.0.0.1` y `localhost` por otros chequeos manuales.
+- **Chequeo de salud (incidente 10/11/2026, deploy de 7d374c6 revertido): resuelto.** El instalador manda
+  `Host: madygraf.com` (`MADY_SALUD_HOST`, configurable; `deploy/instalar.sh:34`), así que el chequeo no depende de
+  `ALLOWED_HOSTS`. Conviene seguir incluyendo `127.0.0.1` y `localhost` en la lista por otros chequeos manuales.
 
 ## 10. Ejecución por el dueño
 
@@ -415,12 +411,12 @@ User=madygraf-app
 Group=madygraf-app
 WorkingDirectory=/opt/www-madygraf
 EnvironmentFile=/etc/www-madygraf/madygraf.env
-ExecStart=/opt/www-madygraf/venv/bin/uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
+ExecStart=/opt/www-madygraf/venv/bin/python -m uvicorn src.infrastructure.fastapi.main:app --host 127.0.0.1 --port 8010 --proxy-headers --forwarded-allow-ips=127.0.0.1
 Restart=on-failure
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
-PrivateTmp=yes
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
