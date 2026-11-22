@@ -57,6 +57,9 @@ def test_wordpress_y_php_responden_404(cliente, ruta):
         "/index.php?prize%2F123",
         "/?prize/1",
         "/?//prize/1",
+        "/index.php?prize/1/",
+        "/index.php?prize/1//",
+        "/?prize/1/",
     ],
 )
 def test_prize_en_la_query_responde_410(cliente, ruta):
@@ -66,7 +69,16 @@ def test_prize_en_la_query_responde_410(cliente, ruta):
 
 @pytest.mark.parametrize(
     "ruta",
-    ["/?xxxxx/a123456.html", "/?Abc/Z9.html", "/?ABCDEF/b1.html"],
+    [
+        "/?xxxxx/a123456.html",
+        "/?Abc/Z9.html",
+        "/?ABCDEF/b1.html",
+        "/?abcde/f1234567.html",
+        "/?abcde/f1234567.html/",
+        "/?abcde/f1234567.html//",
+        "/?abcde/1234567.html",
+        "/?Abc/Z9.html/",
+    ],
 )
 def test_firma_de_spam_en_la_portada_responde_410(cliente, ruta):
     respuesta = cliente.get(ruta, follow_redirects=False)
