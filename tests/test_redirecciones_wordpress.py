@@ -40,8 +40,11 @@ def test_id_no_migrado_responde_404_y_no_portada(cliente_real):
     assert cliente_real.get("/?p=999999").status_code == 404
 
 
-@pytest.mark.parametrize(
-    "ruta", ["/feed/", "/category/noticias/", "/author/admin/", "/tag/prensa/"]
-)
+@pytest.mark.parametrize("ruta", ["/feed/", "/tag/prensa/"])
 def test_rutas_de_wordpress_que_no_se_replican_responden_404(cliente_real, ruta):
     assert cliente_real.get(ruta).status_code == 404
+
+
+@pytest.mark.parametrize("ruta", ["/category/noticias/", "/author/admin/"])
+def test_categorias_y_autores_de_wordpress_responden_410(cliente_real, ruta):
+    assert cliente_real.get(ruta).status_code == 410

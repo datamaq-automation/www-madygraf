@@ -45,6 +45,11 @@ CARACTERES_PROHIBIDOS = re.compile(r"[\\\x00-\x1f\x7f]")
 PATRON_QUERY_PRIZE = re.compile(r"(?:/|%2F)*prize(?:/|%2F)", re.IGNORECASE)
 # Spam de la portada: `/?xxxxx/a123456.html`. Solo vale en la raíz; en otras rutas no cambia nada.
 PATRON_QUERY_SPAM_RAIZ = re.compile(r"[A-Za-z]+/[A-Za-z]\d+\.html")
+# Páginas inyectadas de la red de casinos y apuestas: `/<slug>-NNNNNN`. Un solo segmento, en minúsculas.
+PATRON_SPAM_SLUG = re.compile(r"/[a-z0-9-]+-\d{6}/?")
+# Rutas viejas de WordPress de un segmento que ya no existen (archivo por año, categorías, autores).
+RUTAS_WP_GONE = frozenset({"/2026", "/category", "/author"})
+PREFIJOS_WP_GONE = ("/category/", "/author/")
 
 
 class TipoResolucion(StrEnum):
@@ -80,10 +85,19 @@ def es_spam_query(ruta: str, query: str) -> bool:
     return ruta == "/" and PATRON_QUERY_SPAM_RAIZ.fullmatch(query) is not None
 
 
+def es_spam_slug(ruta: str) -> bool:
+    """Slugs de spam conocidos y rutas viejas de WordPress: 410. Recibe la ruta en minúsculas."""
+    if PATRON_SPAM_SLUG.fullmatch(ruta):
+        return True
+    return normalizar_ruta(ruta) in RUTAS_WP_GONE or ruta.startswith(PREFIJOS_WP_GONE)
+
+
 def _regla_fija(ruta: str) -> TipoResolucion | None:
     """Respuestas fijas que no dependen del contenido. Sin distinguir mayúsculas."""
     minuscula = ruta.lower()
     if minuscula.startswith(PREFIJO_GONE) or normalizar_ruta(minuscula) in RUTAS_GONE:
+        return TipoResolucion.GONE
+    if es_spam_slug(minuscula):
         return TipoResolucion.GONE
     if (
         minuscula.startswith(PREFIJOS_NO_ENCONTRADA)
