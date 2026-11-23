@@ -101,11 +101,11 @@ La app manda estas siete cabeceras, una vez por respuesta (`src/infrastructure/f
 - `Cross-Origin-Opener-Policy: same-origin`
 - `X-Permitted-Cross-Domain-Policies: none`
 
-La app **no** manda `Strict-Transport-Security`. HSTS lo pone solo Apache.
+La app **no** manda `Strict-Transport-Security`. Hoy HSTS lo responde Cloudflare: `max-age=0` (verificado 23/11/2026) y el origen no lo manda. El primer paso (`max-age=300`) se decide y se aplica en Cloudflare, decisión del dueño (issue #38). No se activa HSTS en Apache y en Cloudflare a la vez.
 
-En el vhost que se aplique, Apache **quita** solo cuatro de las siete (`Header unset`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. Esas cuatro son las que la propuesta de Apache repetiría. `Content-Security-Policy` **no** se quita: Apache no la toca, y quitarla dejaría la página sin CSP. Apache **deja** HSTS con `max-age=300`, que solo él pone. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta con esas cuatro líneas. `Cross-Origin-Opener-Policy` y `X-Permitted-Cross-Domain-Policies` no están en esas cuatro: si el vhost las agrega, hay que quitarlas también o se duplican. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
+En el vhost que se aplique, Apache **quita** solo cuatro de las siete (`Header unset`): `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`. Esas cuatro son las que la propuesta de Apache repetiría. `Content-Security-Policy` **no** se quita: Apache no la toca, y quitarla dejaría la página sin CSP. La propuesta de Apache **deja** HSTS con `max-age=300`, pero solo aplica si HSTS se decide en Apache; con HSTS en Cloudflare no se agrega esa línea. Hoy el vhost activo (el de 503) no tiene líneas `Header`, así que en producción no hay duplicado. El duplicado aparecería solo si se aplica la propuesta con esas cuatro líneas. `Cross-Origin-Opener-Policy` y `X-Permitted-Cross-Domain-Policies` no están en esas cuatro: si el vhost las agrega, hay que quitarlas también o se duplican. Cambiar el vhost es un cambio en el servidor y requiere OK previo del dueño.
 
-Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las siete de la app debe aparecer una vez, y `Strict-Transport-Security` también una vez (la pone Apache).
+Verificación después de aplicar: `curl -sI https://madygraf.com/`. Cada una de las siete de la app debe aparecer una vez. `Strict-Transport-Security` debe aparecer una sola vez, y el lugar que la emite (Cloudflare o Apache) se elige según el issue #38.
 
 ### Opción B: pasos del dueño (comandos exactos)
 
@@ -264,7 +264,7 @@ comparten un solo cupo de formularios (5 por hora).
 ## 9. Pendientes que este runbook no cierra
 
 - TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
-- TODO-DUEÑO: HSTS. Lo pone el proxy, no la app.
+- TODO-DUEÑO: HSTS. Hoy lo responde Cloudflare (`max-age=0`); el primer paso (`max-age=300`) se decide en Cloudflare (issue #38).
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
 - Dependencia del límite de formularios (5 por hora por IP, en memoria): depende de que uvicorn

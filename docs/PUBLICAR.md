@@ -71,8 +71,10 @@ Regla general: no tocar el servidor sin OK previo del dueño. Si un paso falla, 
 
 ## 6. HSTS [DEVOPS, después de verificar HTTPS]
 
-1. Apache pone `Strict-Transport-Security` (la app no la pone). Empezar con `max-age` corto y
-   subirlo de a poco. Ver `docs/DEPLOY.md` §5 para el valor actual.
+1. HSTS no lo pone la app. Hoy lo responde Cloudflare (`max-age=0`, verificado 23/11/2026) y el
+   origen no lo manda. El primer paso (`max-age=300`) se decide y se aplica **en Cloudflare**, decisión
+   del dueño (issue #38), no en Apache. La propuesta de Apache de `docs/DEPLOY.md` §5 no se aplica
+   mientras HSTS esté en Cloudflare: no activar HSTS en los dos lados.
 2. Verificar con `curl -sI https://madygraf.com/`: HSTS aparece una sola vez.
 
 ## 7. Verificación previa a los formularios [DEVOPS]
