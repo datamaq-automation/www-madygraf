@@ -7,9 +7,13 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
+import threading
+
+from src.adapters.contador_archivo import escribir_atomico, leer
 from src.adapters.correo_smtp import SmtpCorreo
 from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.application.catalogo import Catalogo
+from src.application.contador_formularios import ContadorFormularios
 from src.application.formularios import ServicioFormularios
 from src.application.limite import LimitadorPorIP
 from src.application.topes import TopesDiarios
@@ -62,12 +66,14 @@ def create_app(
         EstaticosSeguros(directory=str(settings.directorio_estaticos)),
         name="static",
     )
+    contador = _contador_si_configurado(settings)
     servicio = ServicioFormularios(
         correo or SmtpCorreo.desde_settings(settings),
         limitador or LimitadorPorIP(),
         TopesDiarios(
             settings.formularios_tope_diario, settings.formularios_tope_por_correo
         ),
+        contador=contador,
     )
     # Antes que las rutas de contenido: el catch-all no debe capturar los formularios.
     registrar_formularios(
@@ -94,3 +100,25 @@ def create_app(
             TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts)
         )
     return app
+
+
+INTERVALO_CONTADOR_SEGUNDOS = 60
+
+
+def _contador_si_configurado(settings: Settings) -> ContadorFormularios | None:
+    """Sin FORMULARIOS_CONTADOR no se escribe nada. Con ruta: carga lo existente, escribe al arrancar
+    y reescribe cada minuto en segundo plano, así el día de ayer siempre está en el archivo."""
+    ruta = settings.formularios_contador
+    if ruta is None:
+        return None
+    contador = ContadorFormularios(escritor=lambda datos: escribir_atomico(ruta, datos))
+    contador.cargar(leer(ruta))
+    contador.sincronizar()
+
+    def vigilar() -> None:
+        while True:
+            threading.Event().wait(INTERVALO_CONTADOR_SEGUNDOS)
+            contador.sincronizar()
+
+    threading.Thread(target=vigilar, name="contador-formularios", daemon=True).start()
+    return contador

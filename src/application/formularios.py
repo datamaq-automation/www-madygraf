@@ -7,6 +7,7 @@ nunca los datos personales ni la IP.
 import logging
 from enum import StrEnum
 
+from src.application.contador_formularios import ContadorFormularios
 from src.application.limite import LimitadorPorIP, clave_por_red
 from src.application.topes import TopesDiarios
 from src.domain.formularios import (
@@ -33,6 +34,15 @@ _RESULTADO_POR_MOTIVO = {
 }
 
 
+_CONTADOR_POR_RESULTADO = {
+    Resultado.ENVIADO: "enviado",
+    Resultado.FALLO: "fallido",
+    Resultado.LIMITE: "limite",
+    Resultado.TOPE_GLOBAL: "tope",
+    Resultado.TOPE_CORREO: "tope",
+}
+
+
 def construir_cuerpo(definicion: DefinicionFormulario, datos: Formulario) -> str:
     """Texto plano del correo. Los valores van tal cual, sin interpretarlos."""
     valores = datos.model_dump()
@@ -54,9 +64,11 @@ class ServicioFormularios:
         correo: PuertoCorreo,
         limitador: LimitadorPorIP,
         topes: TopesDiarios | None = None,
+        contador: ContadorFormularios | None = None,
     ) -> None:
         self._correo = correo
         self._limitador = limitador
+        self._contador = contador
         # Sin topes por defecto: el comportamiento cambia solo si se configuran.
         self._topes = topes or TopesDiarios()
 
@@ -72,11 +84,11 @@ class ServicioFormularios:
             logger.warning(
                 "tope_alcanzado formulario=%s motivo=%s", definicion.clave, motivo
             )
-            return _RESULTADO_POR_MOTIVO[motivo]
+            return self._cerrar(definicion.clave, _RESULTADO_POR_MOTIVO[motivo])
 
         if not self._limitador.permitir(clave_por_red(ip)):
             logger.warning("limite_alcanzado formulario=%s", definicion.clave)
-            return Resultado.LIMITE
+            return self._cerrar(definicion.clave, Resultado.LIMITE)
 
         # Reserva atómica: si otra petición llegó primero y completó el tope, no se envía.
         motivo = self._topes.reservar(correo_visitante)
@@ -84,7 +96,7 @@ class ServicioFormularios:
             logger.warning(
                 "tope_alcanzado formulario=%s motivo=%s", definicion.clave, motivo
             )
-            return _RESULTADO_POR_MOTIVO[motivo]
+            return self._cerrar(definicion.clave, _RESULTADO_POR_MOTIVO[motivo])
 
         asunto = f"[Web Madygraf] {definicion.titulo}"
         cuerpo = construir_cuerpo(definicion, datos)
@@ -94,7 +106,16 @@ class ServicioFormularios:
             # El envío no salió: el cupo reservado vuelve a estar disponible.
             self._topes.liberar(correo_visitante)
             logger.error("envio_fallido formulario=%s", definicion.clave)
-            return Resultado.FALLO
+            return self._cerrar(definicion.clave, Resultado.FALLO)
 
         logger.info("envio_correcto formulario=%s", definicion.clave)
-        return Resultado.ENVIADO
+        return self._cerrar(definicion.clave, Resultado.ENVIADO)
+
+    def _cerrar(self, clave: str, resultado: Resultado) -> Resultado:
+        """Cuenta el resultado en el contador, si hay uno. Nunca cambia ni demora la respuesta."""
+        if self._contador is not None:
+            try:
+                self._contador.registrar(clave, _CONTADOR_POR_RESULTADO[resultado])
+            except Exception:  # noqa: BLE001 - el contador nunca rompe el formulario
+                logger.error("contador_fallo_en_formulario")
+        return resultado

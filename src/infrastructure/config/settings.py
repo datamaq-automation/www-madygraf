@@ -67,6 +67,8 @@ class Settings:
     cookie_secure: bool = True
     # Commit desplegado (lo escribe el flujo de despliegue). Ver src/infrastructure/config/version.py.
     archivo_version: Path = RAIZ / "VERSION"
+    # Contador agregado de formularios (formularios.json). Vacía por defecto: no escribe nada.
+    formularios_contador: Path | None = None
 
     @classmethod
     def desde_entorno(cls) -> "Settings":
@@ -98,4 +100,10 @@ class Settings:
             formularios_tope_diario=_entero_no_negativo("FORMULARIOS_TOPE_DIARIO", 50),
             formularios_tope_por_correo=_entero_no_negativo("FORMULARIOS_TOPE_POR_CORREO", 3),
             cookie_secure=_booleano_estricto("COOKIE_SECURE", "true"),
+            formularios_contador=_ruta_opcional("FORMULARIOS_CONTADOR"),
         )
+
+
+def _ruta_opcional(nombre: str) -> Path | None:
+    crudo = os.environ.get(nombre, "").strip()
+    return Path(crudo) if crudo else None
