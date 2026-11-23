@@ -121,7 +121,9 @@ def _registrar(
             status = 503 if request.method == "POST" else 200
             return _pagina_sin_formulario(plantillas, request, catalogo, definicion, status)
 
-        app.add_api_route(definicion.ruta, sin_formulario, methods=["GET", "POST"], include_in_schema=False)
+        app.add_api_route(
+            definicion.ruta, sin_formulario, methods=["GET", "HEAD", "POST"], include_in_schema=False
+        )
         return
 
     async def mostrar(request: Request) -> Response:
@@ -238,8 +240,9 @@ def _registrar(
             status=503,
         )
 
+    # HEAD igual que GET (status y cabeceras): un monitor o `curl -I` no debe ver un 404 falso.
     app.add_api_route(
-        definicion.ruta, mostrar, methods=["GET"], include_in_schema=False
+        definicion.ruta, mostrar, methods=["GET", "HEAD"], include_in_schema=False
     )
     app.add_api_route(
         definicion.ruta, recibir, methods=["POST"], include_in_schema=False
