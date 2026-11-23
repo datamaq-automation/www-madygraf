@@ -77,6 +77,8 @@ Detalle del endurecimiento y de qué se midió: `docs/SYSTEMD.md`.
 
 - Escucha sólo en `127.0.0.1:8010`. Nada expuesto directamente.
 - `--forwarded-allow-ips=127.0.0.1`: sólo confía en `X-Forwarded-For` del proxy local.
+- `--no-access-log`: uvicorn no escribe una línea por petición (IP y ruta) en el journal. Los logs de acceso quedan en Apache.
+  Aplicarlo en el servidor es un plan de DevOps con OK previo del dueño (reinicio de `madygraf-web.service`); el repo solo cambia la plantilla.
 - **No ejecutar** `systemctl enable` ni `start` hasta el paso 6 y el OK del dueño.
 
 ## 5. Proxy hacia uvicorn: opción B elegida (vhost)
