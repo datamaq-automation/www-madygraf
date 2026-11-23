@@ -140,6 +140,7 @@ class Nota(BaseModel):
     titulo: str = Field(min_length=1, max_length=200)
     fecha: date
     resumen: str = Field(default="", max_length=300)
+    descripcion: str = Field(default="", max_length=300)
     cuerpo: str = Field(default="", max_length=100_000)
     publicado: bool = True
 

@@ -229,7 +229,7 @@ def registrar_rutas(
                     "nota": nota,
                     "cuerpo_html": renderizar_markdown(nota.cuerpo),
                     "seo": datos_seo(
-                        base_url, f"/{nota.slug}/", nota.titulo, "", "article"
+                        base_url, f"/{nota.slug}/", nota.titulo, nota.descripcion, "article"
                     ),
                 },
             )
