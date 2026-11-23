@@ -42,6 +42,7 @@ def test_id_no_migrado_responde_404_y_no_portada(cliente_real):
 
 @pytest.mark.parametrize("ruta", ["/feed/", "/tag/prensa/"])
 def test_rutas_de_wordpress_que_no_se_replican_responden_404(cliente_real, ruta):
+    # Etiquetas de spam (`/tag/…casino…`) responden 410: ver tests/test_spam_general.py.
     assert cliente_real.get(ruta).status_code == 404
 
 

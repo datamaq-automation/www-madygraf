@@ -1,7 +1,8 @@
 """Caso de uso de publicación: decide qué responde cada ruta.
 
 Las reglas fijas (410 para /prize* y páginas excluidas, 404 para WordPress y `.php`) van primero.
-Después, redirecciones de slugs viejos, barra final (301) y contenido publicado.
+Después, redirecciones de slugs viejos, spam de forma general (410, solo si la ruta no es página ni nota
+publicada), barra final (301) y contenido publicado. Un slug desconocido que no es spam sigue en 404.
 No conoce HTTP: devuelve una `Resolucion` que la capa de infraestructura traduce.
 """
 
@@ -51,6 +52,25 @@ PATRON_SPAM_SLUG = re.compile(r"/[a-z0-9-]+-\d{6}/?")
 # Rutas viejas de WordPress de un segmento que ya no existen (archivo por año, categorías, autores).
 RUTAS_WP_GONE = frozenset({"/2026", "/category", "/author"})
 PREFIJOS_WP_GONE = ("/category/", "/author/")
+# Forma general del spam de primer nivel: un solo segmento, largo y con muchos guiones (casino, bonos y
+# apuestas en varios idiomas). Página o nota publicada nunca cae aquí: el catálogo la chequea antes.
+LARGO_MINIMO_SPAM = 25
+GUIONES_MINIMOS_SPAM = 4
+# Slugs de spam que no llegan a la forma general (tres guiones o menos), vistos en los logs de Googlebot.
+SLUGS_SPAM_LISTADOS = frozenset(
+    {
+        "guencel-ve-guevenli-erisim",
+        "use-iphone-ipad-android",
+        "site-officiel-et-inscription",
+        "403-verboten",
+    }
+)
+# Fecha de archivo de WordPress (`/14-09-2026/`).
+PATRON_FECHA_WP = re.compile(r"\d{1,2}-\d{1,2}-\d{4}")
+# Adjuntos de WordPress de un año que el export del sitio viejo no tiene (llega hasta 2020).
+# Si el archivo no existe en static/, es spam: 410. Los que existen se sirven antes de llegar aquí.
+PATRON_ADJUNTO_SPAM = re.compile(r"/wp-content/uploads/(\d{4})/")
+ANIO_ADJUNTO_SPAM = 2026
 
 
 class TipoResolucion(StrEnum):
@@ -93,6 +113,40 @@ def es_spam_slug(ruta: str) -> bool:
     return normalizar_ruta(ruta) in RUTAS_WP_GONE or ruta.startswith(PREFIJOS_WP_GONE)
 
 
+def es_spam_general(ruta: str) -> bool:
+    """Spam reconocible por la forma de la ruta, sin mirar el contenido publicado.
+
+    Cubre: slugs de un segmento largos y con muchos guiones, la lista corta de `SLUGS_SPAM_LISTADOS`,
+    `.../feed`, la fecha de archivo de WordPress y `/tag/<etiqueta>` cuando la etiqueta es spam (contiene
+    "casino" o tiene la forma general). Las barras finales repetidas dan igual. Un `/tag/prensa/` sigue en 404.
+    No decide sobre páginas ni notas publicadas: eso lo chequea el catálogo antes de llamarla.
+    """
+    minuscula = ruta.lower().strip("/")
+    if not minuscula:
+        return False
+    if minuscula.endswith("/feed") or PATRON_FECHA_WP.fullmatch(minuscula):
+        return True
+    if minuscula.startswith("tag/"):
+        etiqueta = minuscula[len("tag/") :]
+        return "casino" in etiqueta or _forma_spam(etiqueta)
+    if "/" in minuscula:
+        return False
+    return _forma_spam(minuscula)
+
+
+def _forma_spam(slug: str) -> bool:
+    """Slug de un segmento en la lista corta o con la forma general (largo y con muchos guiones)."""
+    if slug in SLUGS_SPAM_LISTADOS:
+        return True
+    return len(slug) >= LARGO_MINIMO_SPAM and slug.count("-") >= GUIONES_MINIMOS_SPAM
+
+
+def es_adjunto_spam(ruta: str) -> bool:
+    """Adjunto de WordPress de un año posterior al export del sitio viejo. Vale solo si no existe el archivo."""
+    coincidencia = PATRON_ADJUNTO_SPAM.match(ruta.lower())
+    return coincidencia is not None and int(coincidencia.group(1)) >= ANIO_ADJUNTO_SPAM
+
+
 def _regla_fija(ruta: str) -> TipoResolucion | None:
     """Respuestas fijas que no dependen del contenido. Sin distinguir mayúsculas."""
     minuscula = ruta.lower()
@@ -106,6 +160,8 @@ def _regla_fija(ruta: str) -> TipoResolucion | None:
         or PATRON_SEGMENTO_OCULTO.search(minuscula)
     ):
         return TipoResolucion.NO_ENCONTRADA
+    if es_adjunto_spam(minuscula):
+        return TipoResolucion.GONE
     return None
 
 
@@ -137,6 +193,11 @@ class Catalogo:
         destino_redireccion = self._redirecciones.get(normalizar_ruta(limpia))
         if destino_redireccion is not None:
             return Resolucion(TipoResolucion.REDIRECCION, destino=destino_redireccion)
+
+        # Spam de forma general (ver `es_spam_general`): antes de la barra final, para no redirigir spam.
+        slug = limpia.strip("/")
+        if slug not in self._paginas and slug not in self._notas and es_spam_general(limpia):
+            return Resolucion(TipoResolucion.GONE)
 
         if limpia != "/" and not limpia.endswith("/"):
             ultimo_segmento = limpia.rsplit("/", 1)[-1]
