@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Madygraf{% endblock %}</title>
   {% if pagina is defined and pagina.descripcion %}<meta name="description" content="{{ pagina.descripcion }}">{% endif %}
+  {% if nota is defined and nota.descripcion %}<meta name="description" content="{{ nota.descripcion }}">{% endif %}
   {% if seo is defined %}
   <link rel="canonical" href="{{ seo.url }}">
   <meta property="og:type" content="{{ seo.tipo }}">
