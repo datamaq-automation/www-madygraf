@@ -9,7 +9,7 @@ Nada de esto se aplica desde este repo.
 
 ## 1. `--no-server-header` en uvicorn (unidad `madygraf-web.service`)
 - **Qué:** agregar `--no-server-header` a la línea `ExecStart` de la unidad instalada. La plantilla `deploy/madygraf-web.service`
-  del repo ya lo lleva (rama `feat/unidad-sin-server-header`); en el servidor lo aplica DevOps.
+  del repo ya lo lleva (en `main`, commit `0d79794`); en el servidor lo aplica DevOps.
 - **Por qué:** uvicorn responde `server: uvicorn`. Es defensa en profundidad: para el público la cabecera `server` la reemplaza Cloudflare;
   este cambio solo importa para quien accede directo al origen.
 - **Después:** `systemctl daemon-reload && systemctl restart madygraf-web`; verificar `curl -sI http://127.0.0.1:8010/health`
