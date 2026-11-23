@@ -60,7 +60,7 @@ ADJUNTO_SPAM = "/wp-content/uploads/2026/09/premium-mystake-united-kingdom.jpg"
 
 # Rutas que NO deben pasar a 410. Las de imagen viejas no existen en static/ y quedan en 404 (decisión pendiente).
 NO_410_CON_ESTADO_ESPERADO = [
-    ("/servicios/almacenamiento-de-papel/", 404),
+    ("/servicios/almacenamiento-de-papel/", 200),  # 301 manual a /almacenamiento-de-papel/ (data/redirects.yml)
     ("/wp-content/uploads/2015/11/UBA-madygraf-922x430.jpg", 404),
     ("/wp-content/uploads/2015/11/wendy-600x430.jpg", 404),
     ("/wp-content/uploads/2018/12/madygraf-01-1030x687.jpg", 404),
