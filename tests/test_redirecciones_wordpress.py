@@ -22,6 +22,7 @@ def cliente_real() -> TestClient:
     [
         ("/politica-privacidad/", "/politica-de-privacidad/"),
         ("/wp-sitemap.xml", "/sitemap.xml"),
+        ("/servicios/almacenamiento-de-papel/", "/almacenamiento-de-papel/"),
         ("/?p=3", "/politica-de-privacidad/"),
         ("/?p=980", "/wendy-goldman-detras-de-cada-trabajador-hay-una-familia/"),
         ("/?p=1045", "/catalogo-20172018/"),

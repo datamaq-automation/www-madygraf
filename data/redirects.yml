@@ -261,6 +261,9 @@ redirecciones:
   hacia: /politica-de-privacidad/
 - desde: /wp-sitemap.xml
   hacia: /sitemap.xml
+# Agregado a mano el 23/11/2026, NO generado: página de servicios del sitio viejo con equivalente nuevo.
+- desde: /servicios/almacenamiento-de-papel/
+  hacia: /almacenamiento-de-papel/
 
 # IDs de WordPress (?p=ID) de las páginas y notas migradas.
 # MANUAL: esta sección se editó a mano (22/10/2026). NO la regenera ningún script del repo (no hay generador
