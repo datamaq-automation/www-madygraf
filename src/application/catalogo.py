@@ -37,6 +37,8 @@ PREFIJOS_NO_ENCONTRADA = (
     "/cgi-bin",
     "/vendor/",
 )
+# Portada de WordPress en `.php`: la URL ya no existe y no se redirige a la portada (un 301 ahí sería soft 404).
+RUTAS_INDEX_PHP_GONE = frozenset({"/index.php", "/index.php/"})
 # Segmento que empieza con punto (.env, .git, .aws, .ssh): nunca contenido. `.well-known` queda afuera.
 PATRON_SEGMENTO_OCULTO = re.compile(r"(?:^|/)\.(?!well-known(?:/|$))")
 PATRON_PHP = re.compile(r"\.php(?:/|$)")
@@ -153,6 +155,8 @@ def _regla_fija(ruta: str) -> TipoResolucion | None:
     if minuscula.startswith(PREFIJO_GONE) or normalizar_ruta(minuscula) in RUTAS_GONE:
         return TipoResolucion.GONE
     if es_spam_slug(minuscula):
+        return TipoResolucion.GONE
+    if minuscula in RUTAS_INDEX_PHP_GONE:
         return TipoResolucion.GONE
     if (
         minuscula.startswith(PREFIJOS_NO_ENCONTRADA)
