@@ -43,7 +43,8 @@ def test_adjunto_inexistente_sigue_la_redireccion(tmp_path):
 
 
 def test_adjunto_inexistente_sin_redireccion_responde_404(tmp_path):
-    assert _cliente(tmp_path).get("/wp-content/uploads/2099/01/nada.jpg").status_code == 404
+    # Años desde 2026 inexistentes son spam (410, ver test_spam_general.py); este caso usa un año del export viejo.
+    assert _cliente(tmp_path).get("/wp-content/uploads/2019/01/nada.jpg").status_code == 404
 
 
 def test_adjunto_no_sale_del_directorio(tmp_path):
