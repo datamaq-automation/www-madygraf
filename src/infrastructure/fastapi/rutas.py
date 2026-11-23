@@ -65,6 +65,18 @@ def es_sondeo(ruta: str) -> bool:
     )
 
 
+def datos_seo(
+    base_url: str, ruta: str, titulo: str, descripcion: str, tipo: str
+) -> dict[str, str]:
+    """Canonical y Open Graph de una página o nota publicada: URL absoluta con el origen público."""
+    return {
+        "url": f"{base_url}{ruta}",
+        "titulo": f"{titulo} · Madygraf",
+        "descripcion": descripcion,
+        "tipo": tipo,
+    }
+
+
 def _error(
     plantillas: Jinja2Templates, request: Request, codigo: int, mensaje: str
 ) -> HTMLResponse | Response:
@@ -194,6 +206,7 @@ def registrar_rutas(
         contexto = {"menu": catalogo.paginas_en_menu()}
         if resolucion.tipo is TipoResolucion.PAGINA and resolucion.pagina is not None:
             pagina = resolucion.pagina
+            ruta_canonica = "/" if pagina.inicio else f"/{pagina.slug}/"
             return plantillas.TemplateResponse(
                 request,
                 "paginas/pagina.html",
@@ -201,6 +214,9 @@ def registrar_rutas(
                     **contexto,
                     "pagina": pagina,
                     "cuerpo_html": renderizar_markdown(pagina.cuerpo),
+                    "seo": datos_seo(
+                        base_url, ruta_canonica, pagina.titulo, pagina.descripcion, "website"
+                    ),
                 },
             )
         if resolucion.tipo is TipoResolucion.NOTA and resolucion.nota is not None:
@@ -212,6 +228,9 @@ def registrar_rutas(
                     **contexto,
                     "nota": nota,
                     "cuerpo_html": renderizar_markdown(nota.cuerpo),
+                    "seo": datos_seo(
+                        base_url, f"/{nota.slug}/", nota.titulo, "", "article"
+                    ),
                 },
             )
         return _error(plantillas, request, 404, "No encontramos la página que buscás.")
