@@ -105,7 +105,10 @@ def test_politica_de_privacidad_es_borrador_visible_y_esta_en_el_pie(cliente_rea
     respuesta = cliente_real.get("/politica-de-privacidad/", follow_redirects=False)
     assert respuesta.status_code == 200
     assert "BORRADOR PENDIENTE DE REVISIÓN LEGAL" in respuesta.text
-    assert "[RAZÓN SOCIAL]" in respuesta.text
+    # Datos ya publicados en el sitio (pie y página de contacto). Lo que falta queda marcado para el dueño.
+    assert "[RAZÓN SOCIAL]" not in respuesta.text
+    assert "MADYGRAF LTDA" in respuesta.text
+    assert "[COMPLETAR" in respuesta.text
     pie = cliente_real.get("/", follow_redirects=False).text
     assert 'href="/politica-de-privacidad/"' in pie.split('<footer class="pie">')[1]
 
