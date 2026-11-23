@@ -15,6 +15,12 @@ def test_uvicorn_no_envia_cabecera_server():
     assert "--no-server-header" in _exec_start().split()
 
 
+def test_uvicorn_no_escribe_log_de_acceso():
+    # El log de acceso de uvicorn llevaría IP y ruta de cada petición al journal. Los logs de acceso
+    # quedan en Apache; la app solo registra eventos de formularios, sin IP ni cuerpo.
+    assert "--no-access-log" in _exec_start().split()
+
+
 def test_uvicorn_conserva_loopback_y_flags_de_proxy():
     flags = _exec_start().split()
     assert "--host" in flags and flags[flags.index("--host") + 1] == "127.0.0.1"
