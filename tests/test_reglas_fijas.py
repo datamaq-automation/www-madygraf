@@ -12,6 +12,15 @@ def test_prize_responde_410(cliente, ruta):
     assert respuesta.status_code == 410
 
 
+@pytest.mark.parametrize("ruta", ["/index.php", "/index.php/", "/Index.PHP"])
+def test_index_php_responde_410_sin_redirigir(cliente, ruta):
+    # La portada de WordPress: 410 y noindex, nunca 301 a la portada.
+    respuesta = cliente.get(ruta, follow_redirects=False)
+    assert respuesta.status_code == 410
+    assert "location" not in respuesta.headers
+    assert respuesta.headers["x-robots-tag"] == "noindex, nofollow"
+
+
 @pytest.mark.parametrize(
     "ruta",
     [
@@ -38,6 +47,7 @@ def test_paginas_excluidas_responden_410_sin_redirigir(cliente, ruta):
         "/wp-login.php",
         "/xmlrpc.php",
         "/foo.php",
+        "/index.php/extra",
         "/x/y.PHP",
         "/cualquiera.php/extra",
     ],
