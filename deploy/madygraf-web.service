@@ -28,9 +28,12 @@ MemoryMax=256M
 TasksMax=96
 LimitNOFILE=1024
 
-# Sistema de archivos. La app no escribe en disco: el release es de root y es de solo lectura.
+# Sistema de archivos. El release es de root y es de solo lectura. La única escritura permitida es el
+# archivo del contador de formularios (FORMULARIOS_CONTADOR, docs/CONTADOR-FORMULARIOS.md). El prefijo `-`
+# hace que la unidad arranque aunque el directorio todavía no exista (contador apagado).
 NoNewPrivileges=true
 ProtectSystem=strict
+ReadWritePaths=-/var/lib/madygraf-web
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true

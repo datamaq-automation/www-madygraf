@@ -28,12 +28,14 @@ Código: `src/application/contador_formularios.py` (lógica pura, reloj y escrit
 No se hace desde el repo ni desde esta sesión. Pasos, en orden:
 
 1. Crear el directorio `/var/lib/madygraf-web/` con dueño `madygraf-app` y modo `0750`.
-2. Definir `FORMULARIOS_CONTADOR=/var/lib/madygraf-web/formularios.json` en `/etc/www-madygraf/madygraf.env`
+2. La unidad (`deploy/madygraf-web.service`) trae `ReadWritePaths=-/var/lib/madygraf-web`: con `ProtectSystem=strict` es lo
+   que permite escribir ahí. DevOps instala la unidad del release (copia + `systemctl daemon-reload`) antes de reiniciar.
+3. Definir `FORMULARIOS_CONTADOR=/var/lib/madygraf-web/formularios.json` en `/etc/www-madygraf/madygraf.env`
    (root:madygraf-app 0640). Reiniciar `madygraf-web.service` solo con OK del dueño.
-3. Verificar que la app crea `formularios.json` con dueño `madygraf-app` y modo `0640` (el código lo fija).
-4. Dar lectura a `mady-hub` sobre el archivo, no sobre el directorio ni el journal: grupo de lectura o ACL
+4. Verificar que la app crea `formularios.json` con dueño `madygraf-app` y modo `0640` (el código lo fija).
+5. Dar lectura a `mady-hub` sobre el archivo, no sobre el directorio ni el journal: grupo de lectura o ACL
    sobre `formularios.json`, sin escritura. Lo aplica DevOps con OK del dueño.
-5. El dueño pone `FORMULARIOS_CONTADOR` en `/etc/mady-hub/telegram.env` (parte-diario) cuando el archivo exista.
+6. El dueño pone `FORMULARIOS_CONTADOR` en `/etc/mady-hub/telegram.env` (parte-diario) cuando el archivo exista.
 
 **Rollback:** quitar `FORMULARIOS_CONTADOR` del entorno y reiniciar. Sin la variable, la app no escribe nada.
 El archivo se puede borrar sin afectar al sitio.
