@@ -29,7 +29,20 @@ CABECERAS_UNICAS = [
     "referrer-policy",
     "content-security-policy",
     "permissions-policy",
+    "cross-origin-resource-policy",
 ]
+
+
+def test_permissions_policy_deshabilita_las_funciones_que_el_sitio_no_usa(cliente):
+    politica = cliente.get("/").headers["permissions-policy"]
+    for funcion in ("camera", "microphone", "geolocation", "payment", "usb", "serial", "bluetooth",
+                    "accelerometer", "gyroscope", "magnetometer", "browsing-topics"):
+        assert f"{funcion}=()" in politica, funcion
+
+
+@pytest.mark.parametrize("ruta", ["/", "/static/css/main.css", "/prize/x", "/health"])
+def test_recursos_solo_para_el_mismo_sitio(cliente, ruta):
+    assert cliente.get(ruta).headers["cross-origin-resource-policy"] == "same-site"
 
 
 @pytest.mark.parametrize(
