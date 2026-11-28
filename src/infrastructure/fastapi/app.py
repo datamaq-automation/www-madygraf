@@ -20,7 +20,7 @@ from src.application.topes import TopesDiarios
 from src.domain.aviso import AVISO_RECONSTRUCCION
 from src.domain.formularios import PuertoCorreo
 from src.infrastructure.config.settings import Settings
-from src.infrastructure.config.version import leer_commit
+from src.infrastructure.config.version import leer_commit, version_estaticos
 from src.infrastructure.fastapi.cabeceras import CabecerasSeguridad
 from src.infrastructure.fastapi.formularios import registrar_formularios
 from src.infrastructure.fastapi.rutas import es_adjunto_permitido, registrar_rutas
@@ -60,6 +60,8 @@ def create_app(
     plantillas.env.globals["menu"] = catalogo.paginas_en_menu()
     plantillas.env.globals["pie"] = catalogo.paginas_en_pie()
     plantillas.env.globals["aviso"] = AVISO_RECONSTRUCCION
+    commit = leer_commit(settings.archivo_version)
+    plantillas.env.globals["static_v"] = version_estaticos(commit)
 
     app.mount(
         "/static",
@@ -90,7 +92,7 @@ def create_app(
         catalogo,
         plantillas,
         settings.base_url,
-        leer_commit(settings.archivo_version),
+        commit,
         settings.directorio_estaticos / "wp-content" / "uploads",
     )
     app.add_middleware(CabecerasSeguridad)
