@@ -15,6 +15,8 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font-family: sy
 .marca { font-weight: 700; color: var(--texto); text-decoration: none; }
 a { color: var(--acento); }
 .contenido { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+.contenido img { max-width: 100%; height: auto; }
+.contenido { overflow-wrap: break-word; }
 .pie { max-width: 46rem; margin: 3rem auto 1rem; padding: 0 1rem; font-size: 0.9rem; }
 .notas { list-style: none; padding: 0; }
 .notas li { margin-bottom: 1.25rem; }
