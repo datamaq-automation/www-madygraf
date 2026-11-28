@@ -71,11 +71,15 @@ Regla general: no tocar el servidor sin OK previo del dueño. Si un paso falla, 
 
 ## 6. HSTS [DEVOPS, después de verificar HTTPS]
 
-1. HSTS no lo pone la app. Hoy lo responde Cloudflare (`max-age=0`, verificado 23/11/2026) y el
-   origen no lo manda. El primer paso (`max-age=300`) se decide y se aplica **en Cloudflare**, decisión
-   del dueño (issue #38), no en Apache. La propuesta de Apache de `docs/DEPLOY.md` §5 no se aplica
-   mientras HSTS esté en Cloudflare: no activar HSTS en los dos lados.
-2. Verificar con `curl -sI https://madygraf.com/`: HSTS aparece una sola vez.
+1. HSTS no lo pone la app. Hoy lo responde Cloudflare (`max-age=0`, verificado 28/11/2026) y el
+   origen no lo manda. Decisión del dueño (28/11/2026, issue #38), en dos pasos y **en Cloudflare**, no en Apache:
+   - **Paso 1:** `max-age=300`, sin `includeSubDomains` ni `preload`. Se aplica y se verifica primero.
+   - **Paso 2:** `max-age=15552000` (6 meses), sin `includeSubDomains` ni `preload`. **Pendiente de autorización del dueño**,
+     después de comprobar que el paso 1 no dio problemas. No se aplica antes.
+   - Rollback de cualquiera de los dos: volver a `max-age=0` en Cloudflare.
+   La propuesta de Apache de `docs/DEPLOY.md` §5 no se aplica mientras HSTS esté en Cloudflare: no activar HSTS en los dos lados.
+2. Verificar con `curl -4 -sI https://madygraf.com/`: HSTS aparece una sola vez, con el `max-age` del paso aplicado
+   y sin `includeSubDomains` ni `preload`.
 
 ## 7. Verificación previa a los formularios [DEVOPS]
 
