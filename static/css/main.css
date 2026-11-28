@@ -62,9 +62,10 @@ body { overflow-x: hidden; overflow-x: clip; }
   .portada-carrusel__item:first-child { opacity: 1; }
 }
 .portada-socios-marco { background: #ffffff; padding: 1.5rem 0; }
-.portada-socios { display: flex; gap: 2rem; align-items: center; overflow-x: auto; scroll-snap-type: x mandatory; list-style: none; margin: 0; padding: 0 1rem; }
-.portada-socios li { flex: 0 0 auto; scroll-snap-align: center; }
-.portada-socios img { display: block; height: 64px; width: auto; }
+.portada-socios { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 1.75rem; list-style: none; margin: 0 auto; padding: 0 1rem; max-width: 72rem; }
+.portada-socios li { flex: 0 0 auto; }
+.portada-socios img { display: block; height: 40px; width: auto; max-width: 100%; }
+@media (min-width: 768px) { .portada-socios img { height: 52px; } }
 .portada-servicios { text-align: center; min-height: 26rem; }
 .portada-servicios h2 { font-size: 2.2rem; color: #ffffff; margin: 0 0 0.5rem; }
 .portada-botones { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; list-style: none; margin: 1.5rem 0 0; padding: 0; }
