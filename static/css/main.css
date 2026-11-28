@@ -2,12 +2,13 @@
   --texto: #1d1d1b;
   --fondo: #ffffff;
   --acento: #3a5a40;
+  --error: #a12a2a;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; }
+  :root:not([data-theme="light"]) { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; --error: #ff8f8f; }
 }
-:root[data-theme="dark"] { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; }
+:root[data-theme="dark"] { --texto: #eeeeea; --fondo: #161614; --acento: #a3c4a8; --error: #ff8f8f; }
 
 body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, sans-serif; line-height: 1.6; }
 .cabecera { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem; }
@@ -26,7 +27,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .formulario label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
 .formulario input, .formulario textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--acento); border-radius: 4px; }
 .formulario button { padding: 0.6rem 1.4rem; font: inherit; color: var(--fondo); background: var(--acento); border: 0; border-radius: 4px; cursor: pointer; }
-.formulario .error { color: #a12a2a; margin: 0.25rem 0 0; }
+.formulario .error { color: var(--error); margin: 0.25rem 0 0; }
 .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .aviso { padding: 0.75rem 1rem; border-left: 4px solid var(--acento); }
 .aviso.ok { border-left-color: var(--acento); }
