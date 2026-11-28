@@ -20,6 +20,16 @@ CABECERAS_SEGURIDAD = [
 ]
 
 
+CACHE_INMUTABLE = b"public, max-age=31536000, immutable"
+
+
+def _es_estatico_versionado(scope: Scope) -> bool:
+    """CSS y JS pedidos con `?v=<hash del release>` (ver version_estaticos): su URL cambia con cada release."""
+    if not scope.get("path", "").startswith("/static/"):
+        return False
+    return any(p.startswith(b"v=") for p in scope.get("query_string", b"").split(b"&"))
+
+
 class CabecerasSeguridad:
     """Middleware ASGI puro: agrega las cabeceras a cada respuesta HTTP."""
 
@@ -35,6 +45,12 @@ class CabecerasSeguridad:
             if mensaje["type"] == "http.response.start":
                 cabeceras = list(mensaje.get("headers", []))
                 existentes = {nombre for nombre, _ in cabeceras}
+                if (
+                    mensaje["status"] == 200
+                    and b"cache-control" not in existentes
+                    and _es_estatico_versionado(scope)
+                ):
+                    cabeceras.append((b"cache-control", CACHE_INMUTABLE))
                 for nombre, valor in CABECERAS_SEGURIDAD:
                     if nombre not in existentes:
                         cabeceras.append((nombre, valor))
