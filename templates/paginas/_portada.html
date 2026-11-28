@@ -1,7 +1,7 @@
 {# Portada de inicio: bloques de datos (sin estilos en línea, por la CSP). #}
 {% set p = pagina.portada %}
 <section class="portada-hero">
-  {% if p.fondo %}<img class="portada-fondo" src="{{ p.fondo }}" alt="" loading="eager">{% endif %}
+  {% if p.fondo %}<img class="portada-fondo" src="{{ p.fondo }}" alt="" loading="eager"{{ dimensiones_img(p.fondo) }}>{% endif %}
   <div class="portada-hero__texto">
     <h1 class="portada-encabezado">{{ p.encabezado }}</h1>
     {% if p.frases %}
@@ -15,12 +15,12 @@
 {% if p.socios %}
 <section class="portada-socios-marco" aria-label="Clientes y socios">
   <ul class="portada-socios">
-    {% for socio in p.socios %}<li><img src="{{ socio.imagen }}" alt="{{ socio.alt }}" loading="lazy"></li>{% endfor %}
+    {% for socio in p.socios %}<li><img src="{{ socio.imagen }}" alt="{{ socio.alt }}" loading="lazy"{{ dimensiones_img(socio.imagen) }}></li>{% endfor %}
   </ul>
 </section>
 {% endif %}
 <section class="portada-servicios">
-  {% if p.servicios_fondo %}<img class="portada-fondo" src="{{ p.servicios_fondo }}" alt="" loading="lazy">{% endif %}
+  {% if p.servicios_fondo %}<img class="portada-fondo" src="{{ p.servicios_fondo }}" alt="" loading="lazy"{{ dimensiones_img(p.servicios_fondo) }}>{% endif %}
   <div class="portada-servicios__texto">
     {% if p.servicios_titulo %}<h2>{{ p.servicios_titulo }}</h2>{% endif %}
     {% if p.servicios_texto %}<p>{{ p.servicios_texto }}</p>{% endif %}
