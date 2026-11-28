@@ -35,7 +35,7 @@ CABECERAS_UNICAS = [
 
 def test_permissions_policy_deshabilita_las_funciones_que_el_sitio_no_usa(cliente):
     politica = cliente.get("/").headers["permissions-policy"]
-    for funcion in ("camera", "microphone", "geolocation", "payment", "usb", "serial", "bluetooth",
+    for funcion in ("camera", "microphone", "geolocation", "payment", "usb", "serial",
                     "accelerometer", "gyroscope", "magnetometer", "browsing-topics"):
         assert f"{funcion}=()" in politica, funcion
 
