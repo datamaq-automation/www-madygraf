@@ -52,7 +52,7 @@ body { overflow-x: hidden; overflow-x: clip; }
 .portada-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 .portada-hero__texto, .portada-servicios__texto { position: relative; z-index: 2; max-width: 46rem; margin: 0 auto; width: 100%; }
 .portada-encabezado { font-size: 2.6rem; line-height: 1.1; margin: 0; color: #ffffff; }
-.portada-carrusel { display: grid; font-size: 1.4rem; font-weight: 700; color: #0070e8; margin-top: 0.75rem; }
+.portada-carrusel { display: grid; font-size: 1.4rem; font-weight: 700; color: #ffffff; margin-top: 0.75rem; }
 .portada-carrusel__item { grid-area: 1 / 1; margin: 0; opacity: 0; animation: portada-rotar 15s infinite; }
 .portada-carrusel__item:nth-child(2) { animation-delay: 5s; }
 .portada-carrusel__item:nth-child(3) { animation-delay: 10s; }
