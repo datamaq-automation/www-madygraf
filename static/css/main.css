@@ -49,7 +49,7 @@ body { overflow-x: hidden; overflow-x: clip; }
 .portada-hero, .portada-servicios, .portada-socios-marco { position: relative; left: 50%; width: 100vw; margin-left: -50vw; box-sizing: border-box; }
 .portada-hero, .portada-servicios { overflow: hidden; color: #ffffff; background: #082a57; display: flex; align-items: center; padding: 3rem 1rem; min-height: 18rem; }
 .portada-hero::after, .portada-servicios::after { content: ""; position: absolute; inset: 0; background: #082a57; opacity: 0.5; z-index: 1; }
-.portada-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.contenido .portada-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
 .portada-hero__texto, .portada-servicios__texto { position: relative; z-index: 2; max-width: 46rem; margin: 0 auto; width: 100%; }
 .portada-encabezado { font-size: 2.6rem; line-height: 1.1; margin: 0; color: #ffffff; }
 .portada-carrusel { display: grid; font-size: 1.4rem; font-weight: 700; color: #0070e8; margin-top: 0.75rem; }
