@@ -20,6 +20,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .saltar { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.5rem 1rem; background: var(--fondo); color: var(--texto); border: 2px solid var(--acento); }
 .saltar:focus { top: 0.5rem; }
 .contenido { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+.contenido img { max-width: 100%; height: auto; }
+.contenido { overflow-wrap: break-word; }
 .pie { max-width: 46rem; margin: 3rem auto 1rem; padding: 0 1rem; font-size: 0.9rem; }
 .notas { list-style: none; padding: 0; }
 .notas li { margin-bottom: 1.25rem; }
