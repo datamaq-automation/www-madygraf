@@ -96,4 +96,4 @@ def test_cabeceras_de_aislamiento_en_toda_respuesta(cliente_real, ruta):
     respuesta = cliente_real.get(ruta, follow_redirects=False)
     assert respuesta.headers["cross-origin-opener-policy"] == "same-origin"
     assert respuesta.headers["x-permitted-cross-domain-policies"] == "none"
-    assert "cross-origin-resource-policy" not in respuesta.headers
+    assert respuesta.headers["cross-origin-resource-policy"] == "same-site"

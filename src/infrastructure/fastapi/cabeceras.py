@@ -12,10 +12,13 @@ CABECERAS_SEGURIDAD = [
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
     (b"x-frame-options", b"DENY"),
     (b"cross-origin-opener-policy", b"same-origin"),
+    # same-site (no same-origin): deja que subdominios de madygraf.com incrusten imágenes y PDF del sitio.
+    (b"cross-origin-resource-policy", b"same-site"),
     (b"x-permitted-cross-domain-policies", b"none"),
     (
         b"permissions-policy",
-        b"camera=(), microphone=(), geolocation=(), interest-cohort=()",
+        b"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+        b"accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), interest-cohort=()",
     ),
 ]
 
