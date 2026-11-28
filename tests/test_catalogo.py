@@ -92,3 +92,9 @@ def test_menu_y_sitemap_solo_con_contenido_publicado(catalogo):
     assert "/borrador/" not in rutas
     assert "/nota-borrador/" not in rutas
     assert "/nota-prueba/" in rutas
+
+
+def test_ruta_inexistente_sin_barra_da_404_directo(catalogo):
+    assert catalogo.resolver("/nope-3539").tipo is T.NO_ENCONTRADA
+    assert catalogo.resolver("/admin").tipo is T.NO_ENCONTRADA
+    assert catalogo.resolver("/servicios").tipo is T.BARRA_FINAL
