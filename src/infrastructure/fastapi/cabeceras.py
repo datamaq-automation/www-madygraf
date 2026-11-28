@@ -17,7 +17,7 @@ CABECERAS_SEGURIDAD = [
     (b"x-permitted-cross-domain-policies", b"none"),
     (
         b"permissions-policy",
-        b"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+        b"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), "
         b"accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=(), interest-cohort=()",
     ),
 ]
