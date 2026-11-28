@@ -32,6 +32,14 @@ def _ruta_local(src: str) -> Path | None:
     return ruta
 
 
+@lru_cache(maxsize=256)
+def atributos_dimensiones(src: str) -> str:
+    """` width="W" height="H"` de una imagen local de /static/ (para las plantillas); vacío si no se puede medir."""
+    ruta = _ruta_local(src)
+    medidas = dimensiones(ruta) if ruta is not None else None
+    return f' width="{medidas[0]}" height="{medidas[1]}"' if medidas is not None else ""
+
+
 _IMAGEN_BASE = _MARKDOWN.renderer.rules["image"]
 
 

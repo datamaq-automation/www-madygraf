@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Scope
 
@@ -11,6 +12,7 @@ import threading
 
 from src.adapters.contador_archivo import escribir_atomico, leer
 from src.adapters.correo_smtp import SmtpCorreo
+from src.adapters.markdown import atributos_dimensiones
 from src.adapters.repositorio_yaml import cargar_contenido, cargar_redirecciones
 from src.application.catalogo import Catalogo
 from src.application.contador_formularios import ContadorFormularios
@@ -60,6 +62,7 @@ def create_app(
     plantillas.env.globals["menu"] = catalogo.paginas_en_menu()
     plantillas.env.globals["pie"] = catalogo.paginas_en_pie()
     plantillas.env.globals["aviso"] = AVISO_RECONSTRUCCION
+    plantillas.env.globals["dimensiones_img"] = lambda src: Markup(atributos_dimensiones(src))
     commit = leer_commit(settings.archivo_version)
     plantillas.env.globals["static_v"] = version_estaticos(commit)
 
