@@ -57,6 +57,21 @@ def test_servicio_cuenta_bloqueo_por_limite():
     assert contador.instantanea(datetime(2026, 11, 23, 12, tzinfo=ZONA))["dias"]["2026-11-23"]["bloqueados"]["limite"] == 1
 
 
+def test_servicio_cuenta_tope_aparte_de_fallido():
+    from src.application.topes import TopesDiarios
+
+    contador, _, _ = contador_con(datetime(2026, 11, 23, 10, 0))
+    servicio = ServicioFormularios(
+        _CorreoOk(), _LimitadorSiempre(True), TopesDiarios(maximo_global=1), contador=contador
+    )
+    assert servicio.enviar(DEFINICION, DATOS, "1.2.3.4") == Resultado.ENVIADO
+    assert servicio.enviar(DEFINICION, DATOS, "1.2.3.4") == Resultado.TOPE_GLOBAL
+    dia = contador.instantanea(datetime(2026, 11, 23, 12, tzinfo=ZONA))["dias"]["2026-11-23"]
+    assert dia["enviados"] == 1
+    assert dia["fallidos"] == 0
+    assert dia["bloqueados"]["tope"] == 1
+
+
 def test_contador_que_falla_no_cambia_la_respuesta_del_formulario():
     resultado = _servicio(_CorreoOk(), contador=_ContadorRoto()).enviar(DEFINICION, DATOS, "1.2.3.4")
     assert resultado == Resultado.ENVIADO
