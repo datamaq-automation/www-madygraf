@@ -266,7 +266,7 @@ comparten un solo cupo de formularios (5 por hora).
 ## 9. Pendientes que este runbook no cierra
 
 - TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
-- TODO-DUEÑO: HSTS. Hoy lo responde Cloudflare (`max-age=0`); el primer paso (`max-age=300`) se decide en Cloudflare (issue #38).
+- TODO-DUEÑO: HSTS. Hoy lo responde Cloudflare (`max-age=0`); decidido en dos pasos (`max-age=300` y luego `15552000`, sin `includeSubDomains` ni `preload`), a aplicar en Cloudflare (issue #38).
 - TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
   Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
 - Dependencia del límite de formularios (5 por hora por IP, en memoria): depende de que uvicorn
