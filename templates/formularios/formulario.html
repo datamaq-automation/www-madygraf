@@ -21,12 +21,12 @@
     <div class="campo">
       <label for="{{ campo.nombre }}">{{ campo.etiqueta }}{% if campo.obligatorio %} *{% endif %}</label>
       {% if campo.tipo == "textarea" %}
-        <textarea id="{{ campo.nombre }}" name="{{ campo.nombre }}" maxlength="{{ campo.maximo }}" rows="5"{% if campo.obligatorio %} required{% endif %}>{{ valores.get(campo.nombre, "") }}</textarea>
+        <textarea id="{{ campo.nombre }}"{% if errores.get(campo.nombre) %} aria-invalid="true" aria-describedby="error-{{ campo.nombre }}"{% endif %} name="{{ campo.nombre }}" maxlength="{{ campo.maximo }}" rows="5"{% if campo.obligatorio %} required{% endif %}>{{ valores.get(campo.nombre, "") }}</textarea>
       {% else %}
-        <input id="{{ campo.nombre }}"{% if campo.nombre in autocompletar %} autocomplete="{{ autocompletar[campo.nombre] }}"{% endif %} name="{{ campo.nombre }}" type="{{ campo.tipo }}" maxlength="{{ campo.maximo }}" value="{{ valores.get(campo.nombre, '') }}"{% if campo.obligatorio %} required{% endif %}>
+        <input id="{{ campo.nombre }}"{% if errores.get(campo.nombre) %} aria-invalid="true" aria-describedby="error-{{ campo.nombre }}"{% endif %}{% if campo.nombre in autocompletar %} autocomplete="{{ autocompletar[campo.nombre] }}"{% endif %} name="{{ campo.nombre }}" type="{{ campo.tipo }}" maxlength="{{ campo.maximo }}" value="{{ valores.get(campo.nombre, '') }}"{% if campo.obligatorio %} required{% endif %}>
       {% endif %}
       {% if errores.get(campo.nombre) %}
-        <p class="error">{{ errores.get(campo.nombre) }}</p>
+        <p class="error" id="error-{{ campo.nombre }}">{{ errores.get(campo.nombre) }}</p>
       {% endif %}
     </div>
     {% endfor %}

@@ -148,7 +148,6 @@ def registrar_rutas(
         cuerpo = (
             "User-agent: *\n"
             "Allow: /\n"
-            "Disallow: /prize*\n"
             "\n"
             f"Sitemap: {base_url}/sitemap.xml\n"
         )

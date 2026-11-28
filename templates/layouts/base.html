@@ -13,11 +13,12 @@
   <meta property="og:url" content="{{ seo.url }}">
   {% if seo.descripcion %}<meta property="og:description" content="{{ seo.descripcion }}">{% endif %}
   {% endif %}
-  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/main.css{{ static_v }}">
   <link rel="icon" href="data:,">
-  <script src="/static/js/aviso.js" defer></script>
+  <script src="/static/js/aviso.js{{ static_v }}" defer></script>
 </head>
 <body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div id="aviso-reconstruccion" class="aviso-reconstruccion" role="dialog" aria-modal="true" aria-labelledby="aviso-reconstruccion-titulo" aria-describedby="aviso-reconstruccion-texto" hidden>
     <div class="aviso-reconstruccion__panel">
       <h2 id="aviso-reconstruccion-titulo" class="aviso-reconstruccion__titulo">{{ aviso.titulo }}</h2>
@@ -35,7 +36,7 @@
       </ul>
     </nav>
   </header>
-  <main class="contenido">
+  <main class="contenido" id="contenido" tabindex="-1">
     {% block contenido %}{% endblock %}
   </main>
   <footer class="pie">

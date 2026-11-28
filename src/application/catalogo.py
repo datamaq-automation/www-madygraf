@@ -206,6 +206,9 @@ class Catalogo:
         if limpia != "/" and not limpia.endswith("/"):
             ultimo_segmento = limpia.rsplit("/", 1)[-1]
             if "." not in ultimo_segmento:
+                # Solo se redirige si la versión con barra existe: una ruta inexistente da 404 directo.
+                if self.resolver(f"{limpia}/").tipo is TipoResolucion.NO_ENCONTRADA:
+                    return Resolucion(TipoResolucion.NO_ENCONTRADA)
                 return Resolucion(TipoResolucion.BARRA_FINAL, destino=f"{limpia}/")
 
         if limpia == "/":
