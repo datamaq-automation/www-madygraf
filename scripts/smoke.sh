@@ -32,13 +32,9 @@ fi
 
 fallos=0
 
-# Formularios apagados por defecto (FORMULARIOS_HABILITADOS=false): GET /contacto/ da 503.
-# Con SMOKE_FORMULARIOS_HABILITADOS=1 se espera 200 (el servidor debe tener el flag en true).
-if [[ "${SMOKE_FORMULARIOS_HABILITADOS:-0}" == "1" ]]; then
-  esperado_formulario=200
-else
-  esperado_formulario=503
-fi
+# GET /contacto/ responde 200 con formularios apagados (página con aviso de mantenimiento) o habilitados
+# (formulario). Desde b35fca2 ya no da 503. El POST sin SMTP sí da 503 en ambos casos.
+esperado_formulario=200
 
 verificar() {
   local metodo="$1" ruta="$2" esperado="$3" datos="${4:-}"
