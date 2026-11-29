@@ -267,12 +267,11 @@ comparten un solo cupo de formularios (5 por hora).
 
 - TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
 - TODO-DUEÑO: HSTS. Hoy lo responde Cloudflare (`max-age=0`); decidido en dos pasos (`max-age=300` y luego `15552000`, sin `includeSubDomains` ni `preload`), a aplicar en Cloudflare (issue #38).
-- TODO-VERIFICAR: que el `X-Forwarded-For` del proxy llegue y sea el de la IP del visitante.
-  Sin eso, el límite de 5 envíos por hora compartiría cupo entre todos los visitantes.
-- Dependencia del límite de formularios (5 por hora por IP, en memoria): depende de que uvicorn
-  arranque con `--proxy-headers --forwarded-allow-ips=127.0.0.1` (ya está en `deploy/madygraf-web.service`)
-  **y** de que Apache mande `X-Forwarded-For` con la IP del visitante. Si falta cualquiera de las dos,
-  todos los visitantes comparten un solo cupo. DevOps debe confirmarlas en el vhost y en la unidad instalada.
+- X-Forwarded-For (verificado por DevOps el 13/11/2026, según `docs/CAMBIOS-SERVIDOR-DEVOPS.md` §2; a reconfirmar):
+  uvicorn corre con `--proxy-headers --forwarded-allow-ips=127.0.0.1` y toma la IP más a la derecha que no es de confianza,
+  que es la que agrega Apache; un `X-Forwarded-For` falso enviado por el cliente no la reemplaza. Por eso el límite de
+  formularios (5 por hora por IP, en memoria) cuenta por visitante real. Si se cambia la unidad o el vhost, hay que volver
+  a comprobarlo: sin esos flags, o sin que Apache mande la cabecera, todos los visitantes compartirían un solo cupo.
 - Límite de tasa general (escaneos, fuerza bruta): **no está en la app**. La contención va en Apache
   (la analiza DevOps). La app solo responde 404/410 a los patrones conocidos.
 - `ALLOWED_HOSTS` (sección 3): queda vacía hasta que el dueño o DevOps definan los hosts públicos.
