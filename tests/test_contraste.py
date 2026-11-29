@@ -38,3 +38,15 @@ def test_subtitulo_del_hero_tiene_contraste_aa_sobre_el_peor_fondo_posible(clien
     peor_fondo = tuple((v + 255) / 2 for v in _rgb(velo))
     claro, oscuro = sorted((_luminancia(_rgb(texto)), _luminancia(peor_fondo)), reverse=True)
     assert (claro + 0.05) / (oscuro + 0.05) >= 3
+
+
+def test_banda_de_aviso_tiene_contraste_aa_en_modo_claro_y_oscuro(cliente):
+    """La banda usa texto --fondo sobre fondo --acento. Texto normal: 4,5:1."""
+    css = cliente.get("/static/css/main.css").text
+    claro = re.search(r":root \{([^}]*)\}", css).group(1)
+    oscuro = re.search(r':root\[data-theme="dark"\] \{([^}]*)\}', css).group(1)
+    for tokens in (claro, oscuro):
+        fondo = re.search(r"--fondo: (#[0-9a-f]{6})", tokens).group(1)
+        acento = re.search(r"--acento: (#[0-9a-f]{6})", tokens).group(1)
+        a, b = sorted((_luminancia(_rgb(fondo)), _luminancia(_rgb(acento))), reverse=True)
+        assert (a + 0.05) / (b + 0.05) >= 4.5, (fondo, acento)
