@@ -81,29 +81,27 @@ function almacenamientoRoto() {
   return { getItem: error, setItem: error };
 }
 
-test("sin decisión guardada, el aviso aparece y el resto de la página queda inerte", () => {
+test("sin decisión guardada, la banda aparece y no bloquea nada: sin inert, sin robar el foco, sin clase en el body", () => {
   const doc = documentoConAviso();
   iniciar(doc, { sessionStorage: almacenamientoEn() });
 
   assert.equal(doc.aviso.hidden, false);
-  assert.equal(doc.boton.foco, true);
-  assert.equal(doc.body.classList.contains("aviso-abierto"), true);
-  assert.equal(doc.cabecera.hasAttribute("inert"), true);
-  assert.equal(doc.contenido.hasAttribute("inert"), true);
-  assert.equal(doc.aviso.hasAttribute("inert"), false);
+  assert.equal(doc.boton.foco, false);
+  assert.equal(doc.body.classList.contains("aviso-abierto"), false);
+  for (const nodo of [doc.cabecera, doc.contenido, doc.aviso, doc.body]) {
+    assert.equal(nodo.hasAttribute("inert"), false);
+  }
 });
 
-test("con decisión guardada, el aviso no aparece y no bloquea la página", () => {
+test("con decisión guardada, la banda no aparece", () => {
   const doc = documentoConAviso();
   iniciar(doc, { sessionStorage: almacenamientoEn({ [CLAVE]: "1" }) });
 
   assert.equal(doc.aviso.hidden, true);
   assert.equal(doc.boton.foco, false);
-  assert.equal(doc.body.classList.contains("aviso-abierto"), false);
-  assert.equal(doc.cabecera.hasAttribute("inert"), false);
 });
 
-test("aceptar cierra el aviso, guarda la decisión y devuelve la página al uso normal", () => {
+test("cerrar con el botón oculta la banda y guarda la decisión", () => {
   const doc = documentoConAviso();
   const almacen = almacenamientoEn();
   iniciar(doc, { sessionStorage: almacen });
@@ -113,11 +111,9 @@ test("aceptar cierra el aviso, guarda la decisión y devuelve la página al uso 
   assert.equal(almacen.datos[CLAVE], "1");
   assert.equal(doc.aviso.hidden, true);
   assert.equal(doc.cabecera.hasAttribute("inert"), false);
-  assert.equal(doc.contenido.hasAttribute("inert"), false);
-  assert.equal(doc.body.classList.contains("aviso-abierto"), false);
 });
 
-test("después de aceptar, otra carga de la página en la misma visita no vuelve a mostrarlo", () => {
+test("después de cerrar, otra carga de la página en la misma visita no vuelve a mostrarla", () => {
   const almacen = almacenamientoEn();
   const primera = documentoConAviso();
   iniciar(primera, { sessionStorage: almacen });
@@ -127,10 +123,9 @@ test("después de aceptar, otra carga de la página en la misma visita no vuelve
   iniciar(segunda, { sessionStorage: almacen });
 
   assert.equal(segunda.aviso.hidden, true);
-  assert.equal(segunda.cabecera.hasAttribute("inert"), false);
 });
 
-test("Escape cierra el aviso y cuenta como aceptado", () => {
+test("Escape con el foco en la banda la cierra y guarda la decisión", () => {
   const doc = documentoConAviso();
   const almacen = almacenamientoEn();
   iniciar(doc, { sessionStorage: almacen });
@@ -141,19 +136,27 @@ test("Escape cierra el aviso y cuenta como aceptado", () => {
   assert.equal(almacen.datos[CLAVE], "1");
 });
 
-test("Tab no saca el foco del aviso mientras está abierto", () => {
+test("Tab no queda atrapado: el script no intercepta la tecla ni mueve el foco", () => {
   const doc = documentoConAviso();
   iniciar(doc, { sessionStorage: almacenamientoEn() });
-  doc.boton.foco = false;
 
   const evento = doc.aviso.disparar("keydown", { key: "Tab" });
 
-  assert.equal(evento.prevented, true);
-  assert.equal(doc.boton.foco, true);
+  assert.equal(evento.prevented, false);
+  assert.equal(doc.boton.foco, false);
   assert.equal(doc.aviso.hidden, false);
 });
 
-test("sin acceso al almacenamiento, el aviso aparece igual y se puede cerrar", () => {
+test("otras teclas no cierran la banda", () => {
+  const doc = documentoConAviso();
+  iniciar(doc, { sessionStorage: almacenamientoEn() });
+
+  doc.aviso.disparar("keydown", { key: "Enter" });
+
+  assert.equal(doc.aviso.hidden, false);
+});
+
+test("sin acceso al almacenamiento, la banda aparece igual y se puede cerrar", () => {
   const doc = documentoConAviso();
   const ventana = {
     get sessionStorage() {
@@ -166,10 +169,9 @@ test("sin acceso al almacenamiento, el aviso aparece igual y se puede cerrar", (
   doc.boton.disparar("click");
 
   assert.equal(doc.aviso.hidden, true);
-  assert.equal(doc.cabecera.hasAttribute("inert"), false);
 });
 
-test("si leer y guardar fallan, el aviso igual aparece y se cierra sin lanzar errores", () => {
+test("si leer y guardar fallan, la banda igual aparece y se cierra sin lanzar errores", () => {
   const doc = documentoConAviso();
   iniciar(doc, { sessionStorage: almacenamientoRoto() });
   assert.equal(doc.aviso.hidden, false);
@@ -178,7 +180,7 @@ test("si leer y guardar fallan, el aviso igual aparece y se cierra sin lanzar er
   assert.equal(doc.aviso.hidden, true);
 });
 
-test("una página sin aviso no falla al cargar el script", () => {
+test("una página sin banda no falla al cargar el script", () => {
   const sinAviso = { body: new Nodo(), getElementById: () => null };
   assert.doesNotThrow(() => iniciar(sinAviso, { sessionStorage: almacenamientoEn() }));
 });

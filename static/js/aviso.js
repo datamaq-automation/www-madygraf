@@ -1,5 +1,6 @@
-/* Aviso de reconstrucción: se muestra hasta que el visitante lo acepta en esta visita.
- * Sin script, el diálogo queda oculto (atributo hidden en la plantilla).
+/* Aviso de reconstrucción: banda no modal arriba. Se muestra hasta que el visitante la cierra en esta visita.
+ * No bloquea ni oscurece la página (sin inert, sin captura de foco). Escape la cierra si el foco está en ella.
+ * Sin script, la banda queda oculta (atributo hidden en la plantilla).
  * Sin almacenamiento del navegador, el aviso igual funciona; aparece otra vez en la próxima página.
  */
 (function () {
@@ -43,43 +44,23 @@
     }
 
     var boton = aviso.querySelector("[data-aviso-aceptar]");
-    var inertes = [];
-    for (var i = 0; i < documento.body.children.length; i++) {
-      if (documento.body.children[i] !== aviso) {
-        inertes.push(documento.body.children[i]);
-      }
-    }
 
     function cerrar() {
       recordarAceptacion(almacenamiento);
       aviso.hidden = true;
-      for (var j = 0; j < inertes.length; j++) {
-        inertes[j].removeAttribute("inert");
-      }
-      documento.body.classList.remove("aviso-abierto");
       boton.removeEventListener("click", cerrar);
       aviso.removeEventListener("keydown", alTeclear);
     }
 
-    // Mientras está abierto, el foco no sale del diálogo: el botón es lo único enfocable.
     function alTeclear(evento) {
       if (evento.key === "Escape") {
-        evento.preventDefault();
         cerrar();
-      } else if (evento.key === "Tab") {
-        evento.preventDefault();
-        boton.focus();
       }
     }
 
     aviso.hidden = false;
-    for (var k = 0; k < inertes.length; k++) {
-      inertes[k].setAttribute("inert", "");
-    }
-    documento.body.classList.add("aviso-abierto");
     boton.addEventListener("click", cerrar);
     aviso.addEventListener("keydown", alTeclear);
-    boton.focus();
   }
 
   if (typeof window !== "undefined") {

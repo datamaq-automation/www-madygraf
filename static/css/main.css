@@ -34,15 +34,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .aviso { padding: 0.75rem 1rem; border-left: 4px solid var(--acento); }
 .aviso.ok { border-left-color: var(--acento); }
 
-/* Aviso de reconstrucción: diálogo a pantalla completa. Oculto hasta que lo muestra aviso.js. */
-.aviso-reconstruccion { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; background: rgba(0, 0, 0, 0.6); overscroll-behavior: contain; }
+/* Aviso de reconstrucción: banda fina arriba, en el flujo (no tapa ni oscurece nada). Oculta hasta que la muestra aviso.js. */
+.aviso-reconstruccion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1rem; padding: 0.5rem 1rem; box-sizing: border-box; color: var(--fondo); background: var(--acento); font-size: 0.95rem; line-height: 1.4; }
 .aviso-reconstruccion[hidden] { display: none; }
-.aviso-reconstruccion__panel { box-sizing: border-box; width: 100%; max-width: 32rem; max-height: 100%; overflow-y: auto; padding: 1.5rem; color: var(--texto); background: var(--fondo); border-top: 4px solid var(--acento); border-radius: 4px; }
-.aviso-reconstruccion__titulo { font-size: 1.4rem; line-height: 1.2; margin: 0 0 0.75rem; }
-.aviso-reconstruccion__panel p { margin: 0 0 1.25rem; }
-.aviso-reconstruccion__boton { padding: 0.6rem 1.4rem; font: inherit; color: var(--fondo); background: var(--acento); border: 0; border-radius: 4px; cursor: pointer; }
-.aviso-reconstruccion__boton:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
-body.aviso-abierto { overflow: hidden; }
+.aviso-reconstruccion__texto { margin: 0; max-width: 52rem; }
+.aviso-reconstruccion__titulo { margin-right: 0.25rem; }
+.aviso-reconstruccion__boton { min-height: 2.5rem; padding: 0.3rem 1rem; font: inherit; color: var(--fondo); background: transparent; border: 1px solid var(--fondo); border-radius: 4px; cursor: pointer; }
+.aviso-reconstruccion__boton:hover { color: var(--acento); background: var(--fondo); }
+.aviso-reconstruccion__boton:focus-visible { outline: 3px solid var(--fondo); outline-offset: 2px; }
 
 /* Portada de inicio: bloques a ancho completo. Sin JS: el carrusel es CSS. */
 body { overflow-x: hidden; overflow-x: clip; }

@@ -27,14 +27,23 @@ def test_aviso_arranca_oculto_y_antes_de_la_cabecera(cliente):
     assert html.index(INICIO_BLOQUE) < html.index('<header class="cabecera">')
 
 
-def test_aviso_es_un_dialogo_modal_etiquetado(cliente):
-    primera_linea = _bloque(cliente.get("/").text).splitlines()[0]
-    assert 'role="dialog"' in primera_linea
-    assert 'aria-modal="true"' in primera_linea
-    assert 'aria-labelledby="aviso-reconstruccion-titulo"' in primera_linea
-    assert 'aria-describedby="aviso-reconstruccion-texto"' in primera_linea
-    assert 'id="aviso-reconstruccion-titulo"' in _bloque(cliente.get("/").text)
-    assert 'id="aviso-reconstruccion-texto"' in _bloque(cliente.get("/").text)
+def test_aviso_es_una_banda_no_modal_etiquetada(cliente):
+    bloque = _bloque(cliente.get("/").text)
+    primera_linea = bloque.splitlines()[0]
+    assert 'role="region"' in primera_linea
+    assert 'aria-label="Aviso del sitio"' in primera_linea
+    # No es un diálogo: no es modal ni se anuncia como tal.
+    for prohibido in ('role="dialog"', "aria-modal", "inert", "tabindex"):
+        assert prohibido not in bloque
+    assert 'id="aviso-reconstruccion-texto"' in bloque
+
+
+def test_css_de_la_banda_no_tapa_ni_oscura_la_pagina(cliente):
+    css = cliente.get("/static/css/main.css").text
+    regla = re.search(r"(?m)^\.aviso-reconstruccion \{([^}]*)\}", css).group(1)
+    for prohibido in ("position: fixed", "position: absolute", "z-index", "rgba(0, 0, 0"):
+        assert prohibido not in regla
+    assert "aviso-abierto" not in css
 
 
 def test_boton_entendido_es_de_tipo_button(cliente):
@@ -49,6 +58,7 @@ def test_texto_del_aviso_sale_de_la_constante(cliente):
     html = cliente.get("/").text
     assert AVISO_RECONSTRUCCION.texto in html
     assert AVISO_RECONSTRUCCION.titulo in html
+    assert "Sitio en reconstrucción" in html
     assert AVISO_RECONSTRUCCION.boton == "Entendido"
 
 
