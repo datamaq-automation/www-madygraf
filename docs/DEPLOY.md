@@ -267,7 +267,7 @@ comparten un solo cupo de formularios (5 por hora).
 
 - TODO-DUEÑO: revisión legal de la política de privacidad (borrador) y completar sus campos.
 - TODO-DUEÑO: HSTS. Hoy lo responde Cloudflare (`max-age=0`); decidido en dos pasos (`max-age=300` y luego `15552000`, sin `includeSubDomains` ni `preload`), a aplicar en Cloudflare (issue #38).
-- X-Forwarded-For (verificado por DevOps el 13/11/2026, según `docs/CAMBIOS-SERVIDOR-DEVOPS.md` §2; a reconfirmar):
+- X-Forwarded-For (verificado por DevOps el 28/11/2026 con una prueba real; ver `docs/CAMBIOS-SERVIDOR-DEVOPS.md`):
   uvicorn corre con `--proxy-headers --forwarded-allow-ips=127.0.0.1` y toma la IP más a la derecha que no es de confianza,
   que es la que agrega Apache; un `X-Forwarded-For` falso enviado por el cliente no la reemplaza. Por eso el límite de
   formularios (5 por hora por IP, en memoria) cuenta por visitante real. Si se cambia la unidad o el vhost, hay que volver
