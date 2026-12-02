@@ -9,7 +9,7 @@ cuerpo: |
 
   ### [SERVICIOS](/preimpresion/)
 
-  Soluciones de impresión de catálogos comerciales, revistas, láminas, posters, libros, diarios, barnizados. Servicio de Encuadernación, despacho y logística. Conocenos.
+  Soluciones de impresión de catálogos comerciales, revistas, láminas, posters, libros, diarios, barnizados. Servicio de Encuadernación, despacho y logística. Conocé más.
 
   ### [TECNOLOGÍA](/tecnologia/)
 
@@ -18,13 +18,13 @@ portada:
   encabezado: COOPERATIVA MADYGRAF
   frases:
   - 23 AÑOS EN EL RUBRO
-  - EXPERIENCIA E INNOVACION
-  - CONOZCA NUESTROS SERVICIOS
+  - EXPERIENCIA E INNOVACIÓN
+  - CONOCÉ NUESTROS SERVICIOS
   fondo: /static/uploads/2015/11/bg05-1030x580.jpg
   video_url: https://vimeo.com/145256972
   video_texto: Ver video
   servicios_titulo: CONOCÉ NUESTROS SERVICIOS
-  servicios_texto: Clikeá en los botones para acceder
+  servicios_texto: Hacé clic en los botones para acceder
   servicios_fondo: /static/uploads/2015/02/photoMG-26.jpg
   botones:
   - titulo: PREIMPRESIÓN
