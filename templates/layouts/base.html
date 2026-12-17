@@ -19,12 +19,9 @@
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <div id="aviso-reconstruccion" class="aviso-reconstruccion" role="dialog" aria-modal="true" aria-labelledby="aviso-reconstruccion-titulo" aria-describedby="aviso-reconstruccion-texto" hidden>
-    <div class="aviso-reconstruccion__panel">
-      <h2 id="aviso-reconstruccion-titulo" class="aviso-reconstruccion__titulo">{{ aviso.titulo }}</h2>
-      <p id="aviso-reconstruccion-texto">{{ aviso.texto }}</p>
-      <button type="button" class="aviso-reconstruccion__boton" data-aviso-aceptar>{{ aviso.boton }}</button>
-    </div>
+  <div id="aviso-reconstruccion" class="aviso-reconstruccion" role="region" aria-label="Aviso del sitio" hidden>
+    <p id="aviso-reconstruccion-texto" class="aviso-reconstruccion__texto"><strong class="aviso-reconstruccion__titulo">{{ aviso.titulo }}</strong> {{ aviso.texto }}</p>
+    <button type="button" class="aviso-reconstruccion__boton" data-aviso-aceptar>{{ aviso.boton }}</button>
   </div>
   <header class="cabecera">
     <a class="marca" href="/">Madygraf</a>

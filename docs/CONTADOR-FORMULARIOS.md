@@ -33,12 +33,21 @@ No se hace desde el repo ni desde esta sesión. Pasos, en orden:
 3. Definir `FORMULARIOS_CONTADOR=/var/lib/madygraf-web/formularios.json` en `/etc/www-madygraf/madygraf.env`
    (root:madygraf-app 0640). Reiniciar `madygraf-web.service` solo con OK del dueño.
 4. Verificar que la app crea `formularios.json` con dueño `madygraf-app` y modo `0640` (el código lo fija).
-5. Dar lectura a `mady-hub` sobre el archivo, no sobre el directorio ni el journal: grupo de lectura o ACL
-   sobre `formularios.json`, sin escritura. Lo aplica DevOps con OK del dueño.
+5. Dar lectura a `mady-hub` con una **ACL sobre el directorio**, no sobre el archivo. La app escribe con temporal + `fsync` +
+   `rename` atómico (`src/adapters/contador_archivo.py`): cada escritura crea un archivo nuevo, así que una ACL puesta sobre
+   `formularios.json` se pierde en la primera escritura. Lo aplica DevOps con OK del dueño:
+   - `setfacl -m u:mady-hub:--x /var/lib/madygraf-web` (poder atravesar el directorio, sin listarlo ni escribir).
+   - `setfacl -d -m u:mady-hub:r-- /var/lib/madygraf-web` (ACL por defecto: cada archivo nuevo hereda la lectura).
+   - Hacerlo antes del primer arranque con la variable. Si el archivo ya existe, reiniciar la app una vez (reescribe al
+     arrancar) para que el archivo nuevo herede la ACL. El archivo sigue saliendo `0640`; que la máscara no anule la lectura
+     queda **a confirmar en el servidor** (DevOps), con la verificación de abajo.
+   - Verificar: `getfacl /var/lib/madygraf-web` muestra `user:mady-hub:--x` y `default:user:mady-hub:r--`; `ls -l` del archivo
+     sigue en `-rw-r-----` y `getfacl` del archivo muestra `user:mady-hub:r--` con máscara que permite leer; y `mady-hub` lo lee.
 6. El dueño pone `FORMULARIOS_CONTADOR` en `/etc/mady-hub/telegram.env` (parte-diario) cuando el archivo exista.
 
 **Rollback:** quitar `FORMULARIOS_CONTADOR` del entorno y reiniciar. Sin la variable, la app no escribe nada.
-El archivo se puede borrar sin afectar al sitio.
+El archivo se puede borrar sin afectar al sitio. Para quitar el acceso de lectura: `setfacl -x u:mady-hub /var/lib/madygraf-web`
+y `setfacl -d -x u:mady-hub /var/lib/madygraf-web` (el archivo existente conserva su ACL heredada hasta que se reescriba o se borre).
 
 ## Verificación
 

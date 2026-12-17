@@ -22,6 +22,14 @@ Nada de esto se aplica desde este repo.
   de confianza, la que agrega Apache; un XFF falso del cliente no la reemplaza. De eso dependen el límite de envíos por IP y que `/salud`
   no exponga el commit por el proxy público (el commit solo se muestra a loopback). Solo se vuelve a comprobar si cambia la unidad o el vhost.
 - **Verificar:** `curl -4 https://<dominio>/salud` no debe traer `commit`; la consulta local sí.
+- **Reverificación (28/11/2026, DevOps, prueba real):** un GET con `X-Forwarded-For: 203.0.113.77` (IP de documentación) a través de
+  Cloudflare dio 200, sin formularios y sin cambios. El log de uvicorn registró como cliente la IP real de origen de la petición y no la falsa;
+  el access_log de Apache registró la IP del cliente resuelta por `mod_remoteip`. La unidad instalada lleva `--proxy-headers
+  --forwarded-allow-ips=127.0.0.1`; el vhost solo hace `ProxyPass` a `127.0.0.1:8010` (`mod_proxy_http` agrega la IP al `X-Forwarded-For`);
+  `mod_remoteip` usa `RemoteIPHeader CF-Connecting-IP` con los rangos de Cloudflare como proxies de confianza; el puerto 443 solo acepta Cloudflare.
+  **Límites:** no se imprimió el `X-Forwarded-For` crudo que recibe uvicorn; la prueba no cubre un acceso directo al origen por IP
+  (el firewall solo deja pasar Cloudflare en 80/443, pero iptables no se pudo leer: a confirmar con root). Datos informados por DevOps
+  a la orquestadora; esta nota los registra como evidencia.
 
 ## 3. Apache: ocultar la versión del servidor
 - **Qué:** `ServerTokens Prod` y `ServerSignature Off` en la configuración de Apache/Ferozo, si el panel lo permite.
