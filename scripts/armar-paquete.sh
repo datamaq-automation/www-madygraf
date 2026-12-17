@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Arma a mano el paquete del commit actual (equivalente al job `paquete` de ci.yml, pero reproducible).
 # Uso: ./scripts/armar-paquete.sh <directorio de salida> [commit esperado de 40 hexadecimales]
 # Deja madygraf-<commit>.tar.gz y madygraf-<commit>.tar.gz.sha256 y imprime la línea del .sha256.

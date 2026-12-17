@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cookie CSRF con flag Secure según COOKIE_SECURE: true por defecto, false solo en desarrollo HTTP."""
 
 import dataclasses

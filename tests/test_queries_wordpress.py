@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Queries de WordPress (`?s=`, `?author=`, `?page_id=`, `?xmlrpc=`, `?p=` sin mapear): 404, no 200 con la portada."""
 import pytest
 

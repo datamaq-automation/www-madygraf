@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """ALLOWED_HOSTS: lista vacía no filtra; con lista, un Host ajeno responde 400 antes de las rutas."""
 
 import dataclasses

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas fijas: 410 para /prize* y las páginas excluidas, 404 para WordPress y cualquier .php, /health."""
 
 import pytest

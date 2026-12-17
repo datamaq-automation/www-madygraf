@@ -1,0 +1,27 @@
+www-madygraf
+Copyright (C) 2026 Madygraf y colaboradores
+
+El código de este repositorio se distribuye bajo la GNU Affero General Public License,
+versión 3 o (a su elección) cualquier versión posterior (SPDX: AGPL-3.0-or-later).
+El texto completo está en el archivo LICENSE.
+
+MARCAS Y CONTENIDOS FUERA DE LA LICENCIA
+La licencia AGPL cubre el código. No cubre, ni otorga ningún derecho sobre, lo siguiente:
+
+1. Marcas propias. El nombre «Madygraf», sus logos (static/wp-content/uploads/2015/11/, archivos con
+   «logo» en el nombre) y el favicon son marcas reservadas. Una obra derivada no puede usarlos
+   para identificarse ni para sugerir que proviene de Madygraf o que esta la avala.
+
+2. Fotos, textos comerciales y catálogos. Las imágenes y los PDF de static/uploads/ y
+   static/wp-content/uploads/ son contenido del sitio de Madygraf, con todos los derechos reservados.
+   Vienen del sitio anterior: su titularidad y su publicación las confirma el dueño (ver licencias/LEEME.md).
+
+3. Logos de clientes y socios. Los 20 logos de static/uploads/2015/11/partner-*.jpg pertenecen a sus
+   titulares y se muestran como referencias comerciales. No son de Madygraf y no se licencian aquí.
+
+4. Marca de WhatsApp. El ícono de WhatsApp (SVG en templates/layouts/base.html) es una marca de
+   Meta Platforms. No se licencia aquí.
+
+RECURSOS DE TERCEROS CON LICENCIA PROPIA
+Las dependencias Python se distribuyen con sus propias licencias (todas compatibles con AGPL-3.0-or-later,
+verificado por tests/test_licencias.py). El detalle está en licencias/LEEME.md.

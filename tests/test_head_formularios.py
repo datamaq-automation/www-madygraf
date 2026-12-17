@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """HEAD de las rutas de formularios: mismo status y cabeceras que GET, cuerpo vacío. POST sigue igual.
 
 Antes, HEAD daba 404 en /contacto/, /cotizacion/ y /emergencia/ (solo GET estaba registrado), y un monitor

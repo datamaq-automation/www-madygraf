@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Escritura atómica y lectura del archivo del contador (formularios.json)."""
 
 import json

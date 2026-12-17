@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Datos de contacto como en el sitio de WordPress: dos teléfonos y la dirección, en contacto y en el pie."""
 import pytest
 from fastapi.testclient import TestClient

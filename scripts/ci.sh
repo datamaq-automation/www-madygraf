@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # CI local de www-madygraf (SPEC 06). Único punto de entrada: linter (si está configurado) y tests.
 # Sale con 0 solo si todo pasa. No usa red, no toca el VPS y no escribe en el repo.
 set -euo pipefail

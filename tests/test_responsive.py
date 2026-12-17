@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las imágenes del contenido no desbordan el ancho en móvil."""
 
 

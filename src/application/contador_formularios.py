@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contador agregado de envíos de formularios, por día (hora de Argentina).
 
 Contrato con parte-diario: docs/contador-formularios.md (en el repo parte-diario). Solo conteos por clave.

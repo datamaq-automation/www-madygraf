@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formularios públicos: campos validados, definiciones y puerto de correo.
 
 Sin persistencia: los datos se validan, se envían por correo y no se guardan en disco

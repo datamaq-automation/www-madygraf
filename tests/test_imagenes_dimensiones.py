@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las imágenes del contenido declaran width/height para evitar saltos de diseño."""
 import struct
 import zlib

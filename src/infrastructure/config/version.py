@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Commit desplegado. El paquete trae un archivo VERSION en la raíz del release, escrito por el
 flujo de despliegue. Si falta o no tiene un commit de 40 hexadecimales, la app dice "desconocida"."""
 

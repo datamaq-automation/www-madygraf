@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Protección CSRF de los formularios: semilla en cookie y token firmado.
 
 La semilla va en una cookie HttpOnly y SameSite=Strict. El token del formulario es

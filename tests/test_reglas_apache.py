@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las reglas de Apache de docs/CAMBIOS-SERVIDOR-DEVOPS.md no tocan rutas legítimas y sí cortan los sondeos."""
 
 import re

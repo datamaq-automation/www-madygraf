@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las imágenes de la portada (fondos y logos) declaran width/height: la página no salta al cargarlas (CLS)."""
 
 import re

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Render de la portada: bloques en HTML, sin estilos en línea (CSP) y sin JS."""
 
 import shutil

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cabeceras de seguridad para toda respuesta de la app."""
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Aviso de reconstrucción que el visitante ve antes de entrar al sitio.
 
 El texto vive acá, no en la plantilla: para cambiarlo se edita solo este archivo.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Campo `descripcion` opcional en Nota: default vacío, límite de largo y uso en meta y og:description."""
 
 import shutil

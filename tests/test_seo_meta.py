@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Canonical y Open Graph de páginas y notas: URL absoluta con el origen público, y título propio por página."""
 
 from src.adapters.repositorio_yaml import cargar_contenido

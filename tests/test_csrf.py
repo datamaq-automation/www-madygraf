@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CSRF en los formularios: token en el GET, rechazo sin token o con token ajeno, aceptación válida."""
 
 import re

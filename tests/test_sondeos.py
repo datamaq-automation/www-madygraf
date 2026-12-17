@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sondeos de bots: nunca 2xx, con cuerpo mínimo (sin plantilla) y con las cabeceras de seguridad."""
 
 import pytest

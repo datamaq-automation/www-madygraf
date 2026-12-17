@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Carga el contenido desde YAML y lo valida con el modelo de dominio.
 
 Cualquier error (archivo ilegible, YAML malformado, campo desconocido, valor fuera de

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Escritura atómica y lectura del archivo del contador (formularios.json).
 
 Escribe en un temporal del mismo directorio y lo renombra: el lector nunca ve un archivo a medio escribir.

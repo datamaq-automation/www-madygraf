@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Renderiza el cuerpo de páginas y notas a HTML con escape.
 
 HTML crudo desactivado: una etiqueta del origen se muestra como texto, no se ejecuta.

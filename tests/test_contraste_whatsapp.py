@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contraste WCAG 1.4.11 (3:1 para gráficos) del botón flotante de WhatsApp: ícono blanco sobre su fondo."""
 import re
 

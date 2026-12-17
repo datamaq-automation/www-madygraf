@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas HTTP: health, sitemap y el despacho de contenido.
 
 Todo lo que no es `/health`, `/salud`, `/sitemap.xml` o `/static/` pasa por `Catalogo.resolver`.

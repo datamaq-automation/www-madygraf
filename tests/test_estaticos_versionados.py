@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CSS y JS llevan ?v=<hash del release>: un release nuevo rompe la caché larga."""
 import dataclasses
 import re

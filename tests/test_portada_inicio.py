@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La portada de inicio restaurada desde la revisión 1126 del sitio viejo (datos reales)."""
 
 import re

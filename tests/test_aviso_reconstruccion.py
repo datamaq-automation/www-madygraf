@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Aviso de reconstrucción: marcado accesible, texto editable y sin datos de contacto."""
 
 import re

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Límite de envíos por IP con reloj inyectado."""
 
 from src.application.limite import LimitadorPorIP

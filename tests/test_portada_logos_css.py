@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Los logos de la portada se muestran todos (grilla que envuelve), sin una tira con scroll horizontal oculto."""
 
 import re

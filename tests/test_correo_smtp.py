@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador SMTP con smtplib mockeado: nunca se conecta a un servidor real."""
 
 from unittest.mock import patch

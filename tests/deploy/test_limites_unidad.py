@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La unidad y la documentación deben llevar los límites de recursos y de uvicorn propuestos."""
 
 from src.infrastructure.config.settings import RAIZ

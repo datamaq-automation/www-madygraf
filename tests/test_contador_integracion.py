@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Integración del contador con el servicio de formularios y con la configuración."""
 
 from datetime import datetime

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Modelo de la portada de inicio: datos validados, sin HTML ni rutas fuera de uploads."""
 
 import pytest

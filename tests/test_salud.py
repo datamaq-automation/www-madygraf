@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """GET /salud: el commit solo para el instalador (loopback sin X-Forwarded-For). Por el proxy, solo estado."""
 import dataclasses
 

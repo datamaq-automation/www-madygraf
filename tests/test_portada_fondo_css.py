@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El fondo de la portada llena su bloque: `.contenido img { height: auto }` no puede pisarlo.
 
 La portada se renderiza dentro de <main class="contenido">. Con la regla `.portada-fondo` sola

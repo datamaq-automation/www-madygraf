@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Límite de envíos: IPv6 agrupada por /64. Un cliente no evade el cupo rotando la parte baja."""
 
 import pytest

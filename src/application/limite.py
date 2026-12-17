@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Límite de envíos por IP, en memoria. Sin base de datos ni disco.
 
 Se cuentan los intentos de envío que pasaron validación (los rechazados por

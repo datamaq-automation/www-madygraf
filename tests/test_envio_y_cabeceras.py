@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Envío de formularios: el SMTP corre fuera del event loop, el timeout se conserva y
 no hay inyección de cabeceras por nombre, correo o asunto (\\r\\n)."""
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formularios de contacto, cotización y emergencia (SMTP falso, sin disco)."""
 
 import builtins

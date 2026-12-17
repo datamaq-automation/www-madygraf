@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contenido inválido impide arrancar. Los errores no repiten el contenido."""
 
 import shutil

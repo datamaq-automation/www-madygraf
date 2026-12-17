@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Smoke test de www-madygraf contra un servidor local (solo localhost, sin red externa).
 # Uso: scripts/smoke.sh [http://127.0.0.1:8010]
 # Sale con 0 solo si todas las respuestas coinciden con lo esperado.

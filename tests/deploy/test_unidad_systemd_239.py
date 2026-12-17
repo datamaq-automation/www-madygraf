@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La unidad por defecto debe ser portable a systemd 239 (EL8, el servidor).
 
 Las directivas que solo existen desde systemd 244 no pueden estar activas: systemd 239 las
