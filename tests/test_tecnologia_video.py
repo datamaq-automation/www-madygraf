@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La página de Tecnología conserva el video de WordPress como enlace de texto."""
 import pytest
 from fastapi.testclient import TestClient

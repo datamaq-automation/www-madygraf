@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Envío por SMTP. Único medio de salida de los formularios.
 
 Requiere TLS: en el puerto 587 se exige STARTTLS (si el servidor no lo ofrece, falla);

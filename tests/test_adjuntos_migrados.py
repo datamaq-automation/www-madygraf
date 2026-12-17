@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adjuntos migrados de WordPress: se sirven en su ruta original con el tipo correcto."""
 import pytest
 from fastapi.testclient import TestClient

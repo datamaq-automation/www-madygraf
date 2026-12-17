@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contraste WCAG AA del color de error en modo oscuro."""
 
 

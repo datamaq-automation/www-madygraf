@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contenido real de data/ (migrado del sitio viejo). Las reglas del dueño quedan fijadas acá.
 
 Estos tests leen data/, no tests/fixtures: el contenido real no entra en fixtures.

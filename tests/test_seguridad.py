@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Escape del contenido de origen y cabeceras de seguridad."""
 
 import pytest

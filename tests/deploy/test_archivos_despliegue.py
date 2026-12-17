@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Coherencia entre los archivos de despliegue: nombres, rutas, puerto y configuración de la app.
 Si alguien cambia un nombre en un archivo y no en los otros, esta prueba falla."""
 

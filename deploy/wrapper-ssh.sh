@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # wrapper-ssh.sh: forced command de la cuenta deploy-madygraf (ver deploy/LEEME.md).
 #
 # Recibe por stdin un tar con EXACTAMENTE dos archivos del paquete:

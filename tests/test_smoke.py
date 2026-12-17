@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """scripts/smoke.sh: SMOKE_HOST se manda como cabecera Host (con curl simulado, sin red)."""
 import os
 import subprocess

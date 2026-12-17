@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """410 para las páginas de spam de casinos y apuestas (`/<slug>-NNNNNN`) y para las rutas viejas de WordPress.
 
 Los tests de no-colisión comparan la regla contra todos los slugs publicados (data/) y del sitio viejo

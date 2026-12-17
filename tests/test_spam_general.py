@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Spam de casinos y apuestas por forma de la ruta: 410, sin que una ruta legítima caiga en la regla.
 
 Tres grupos: (1) spam visto en Googlebot (23 pedidos del 23/11 y muestras del 21 y 22/11) → 410;

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Privacidad: en ningún camino de los formularios un log contiene datos del visitante ni su IP.
 
 Cubre contacto, cotización y emergencia en: envío correcto, fallo de correo, límite por IP, tope

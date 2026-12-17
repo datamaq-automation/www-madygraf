@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Allowlist de adjuntos: solo imágenes y pdf se sirven desde static/wp-content/uploads/, por ambas rutas."""
 import dataclasses
 

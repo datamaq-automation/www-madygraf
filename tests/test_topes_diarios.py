@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Topes diarios de formularios: total del sitio y por dirección del visitante."""
 
 import threading

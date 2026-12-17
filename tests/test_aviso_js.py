@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comportamiento del aviso de reconstrucción (static/js/aviso.js) con Node y un DOM mínimo.
 
 La prueba corre tests/js/aviso.test.js con `node --test`. Node viene en el runner de CI.

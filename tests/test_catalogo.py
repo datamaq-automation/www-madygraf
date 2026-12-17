@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas de ruteo del caso de uso Catalogo, sin HTTP."""
 
 from pathlib import Path

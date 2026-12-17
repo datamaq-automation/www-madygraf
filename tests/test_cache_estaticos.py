@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cache larga solo para estáticos con ?v=: un release nuevo cambia la URL y rompe la caché."""
 
 

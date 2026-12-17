@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """WCAG 1.3.5: los campos de datos personales declaran su propósito con autocomplete."""
 import re
 

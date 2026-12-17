@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contador agregado de formularios: fronteras de día, retención, claves, errores y concurrencia.
 
 Contrato: docs/contador-formularios.md (repo parte-diario). Nada personal debe llegar al archivo.

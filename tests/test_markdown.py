@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El renderizador no deja pasar HTML crudo ni enlaces javascript:."""
 
 from src.adapters.markdown import renderizar_markdown

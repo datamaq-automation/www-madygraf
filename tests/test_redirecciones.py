@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Redirecciones de slugs viejos (301) desde redirects.yml."""
 
 from fastapi.testclient import TestClient

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Aviso de reconstrucción: banda no modal arriba. Se muestra hasta que el visitante la cierra en esta visita.
  * No bloquea ni oscurece la página (sin inert, sin captura de foco). Escape la cierra si el foco está en ella.
  * Sin script, la banda queda oculta (atributo hidden en la plantilla).

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Lee ancho y alto de JPEG y PNG locales leyendo solo la cabecera, sin dependencias.
 
 Sirve para declarar width/height en las imágenes del contenido y evitar saltos de diseño (CLS).

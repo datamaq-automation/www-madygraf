@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adjuntos de WordPress servidos en su ruta original (/wp-content/uploads/...)."""
 import dataclasses
 import unicodedata

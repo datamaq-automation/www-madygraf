@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso de publicación: decide qué responde cada ruta.
 
 Las reglas fijas (410 para /prize* y páginas excluidas, 404 para WordPress y `.php`) van primero.

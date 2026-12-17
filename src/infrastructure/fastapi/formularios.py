@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas de los formularios públicos: contacto, cotización y emergencia.
 
 Flujo POST: campo trampa (200, sin enviar) → validación Pydantic (422) → límite por IP

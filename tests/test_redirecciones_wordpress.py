@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas de WordPress: redirecciones 301 de lo migrado y 404 de lo que no se replica."""
 
 import pytest

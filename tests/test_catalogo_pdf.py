@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Catálogo 2017/2018: el PDF sale en su ruta original y la nota enlaza a ella."""
 import hashlib
 import unicodedata

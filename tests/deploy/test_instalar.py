@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
 systemctl y /salud son dobles locales."""
 

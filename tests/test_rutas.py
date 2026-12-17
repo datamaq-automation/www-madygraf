@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Slugs, barra final, contenido publicado y rutas de notas."""
 
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El ExecStart de la unidad no revela el servidor y conserva los flags de proxy."""
 
 from src.infrastructure.config.settings import RAIZ

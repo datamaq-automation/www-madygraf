@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Botón flotante de WhatsApp (replica el del tema hijo de WordPress): en todas las páginas, sin estilos en línea."""
 import pytest
 

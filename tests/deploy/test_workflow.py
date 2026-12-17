@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas del workflow ci.yml, leídas del YAML: acciones fijadas, secretos solo en el despliegue,
 despliegue apagado por defecto y transporte SSH con la clave validada."""
 

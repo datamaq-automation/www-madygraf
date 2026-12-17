@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """FORMULARIOS_HABILITADOS: apagado por defecto, valor inválido no arranca, y 503 con mantenimiento."""
 
 import re

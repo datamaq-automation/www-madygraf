@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """POST de formularios: solo del mismo sitio (Origin / Sec-Fetch-Site) y con Content-Length declarado."""
 
 import re

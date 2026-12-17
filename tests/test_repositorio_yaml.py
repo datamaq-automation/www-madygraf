@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Carga y validación del contenido YAML, sin HTTP."""
 
 import shutil

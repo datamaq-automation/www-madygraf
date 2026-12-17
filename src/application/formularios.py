@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso de envío de formularios: topes diarios, límite por IP y envío por el puerto de correo.
 
 No guarda nada. Los logs registran solo el nombre del formulario y el resultado,

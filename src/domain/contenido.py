@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Modelo de contenido del sitio: páginas, notas y redirecciones.
 
 Todo lo que viene de `data/` es configuración de contenido validada aquí. Es dato,

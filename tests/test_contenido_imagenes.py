@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Imágenes y redirecciones de imágenes: los archivos referenciados existen en static/."""
 
 import re

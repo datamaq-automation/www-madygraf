@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """robots.txt estático: todo permitido y el sitemap del dominio base.
 
 No bloquea /prize*: los crawlers deben poder ver el 410 para desindexar esas URL."""

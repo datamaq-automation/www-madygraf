@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Bordes de las rutas del contenido real: cada página y nota publicada responde, /prize* siempre 410."""
 
 import pytest
