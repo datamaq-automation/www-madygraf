@@ -125,3 +125,13 @@ def test_sin_secretos_ni_environments_en_el_ci(flujo: dict) -> None:
     for nombre, job in flujo["jobs"].items():
         assert "environment" not in job, f"el job {nombre} usa environment"
     assert "desplegar" not in flujo["jobs"]
+
+
+def test_gitleaks_es_bloqueante_y_fijado(flujo: dict) -> None:
+    job = flujo["jobs"]["escaneo-secretos"]
+    assert "continue-on-error" not in job
+    run = _run_de(job, "gitleaks sobre todo el historial")
+    assert job["steps"][1]["env"]["GITLEAKS_VERSION"] == "8.30.1"
+    assert job["steps"][1]["env"]["GITLEAKS_SHA256"] == "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    assert "--exit-code 1" in run
+    assert "sha256sum --check --strict" in run
