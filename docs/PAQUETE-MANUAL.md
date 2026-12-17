@@ -1,8 +1,8 @@
 # Paquete de release armado a mano
 
 Con GitHub Actions apagado, el paquete se arma en una máquina de confianza con `scripts/armar-paquete.sh`.
-Es el mismo contenido que el job `paquete` de `.github/workflows/ci.yml` (`git archive` del commit + `VERSION`),
-pero **reproducible**: el mismo commit da siempre el mismo SHA256, así que dos personas pueden contrastarlo.
+El job `paquete` de `.github/workflows/ci.yml` usa el mismo script, así que el paquete de CI y el armado a mano del
+mismo commit dan el mismo SHA256. Es `git archive` del commit + `VERSION`, **reproducible**: el mismo commit da siempre el mismo SHA256, así que dos personas pueden contrastarlo.
 Sin llaves, hosts ni secretos en este documento: los datos de acceso van como marcadores `<...>`.
 
 ## 1. Armar

@@ -312,8 +312,8 @@ sha256sum madygraf-*.tar.gz
 > Método de transferencia: el dueño eligió la **opción A (22/10/2026)**: despliegue automático por SSH
 > desde GitHub. Reemplaza a la opción (a) original ("sin SSH desde GitHub"), que queda descartada.
 > El workflow `.github/workflows/ci.yml` arma el paquete del commit con `git archive`, `VERSION` y
-> sha256 (job `paquete`), y el job `desplegar` lo sube por SSH. Ese job está **apagado** (solo corre con
-> la variable `MADYGRAF_DEPLOY_HABILITADO=true`). Ver `deploy/LEEME.md`, que es el procedimiento vigente.
+> sha256 (job `paquete`, con `scripts/armar-paquete.sh`). El job `desplegar` por SSH fue **retirado**: el
+> despliegue por botón (`desplegar-produccion.yml`) está pendiente de la decisión del dueño. Ver `deploy/LEEME.md`.
 > El despliegue deja la app en `127.0.0.1:8010` y no toca el vhost de madygraf.com.
 
 ### Paso 1 · En el servidor. Crear el usuario de servicio
