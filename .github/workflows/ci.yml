@@ -1,19 +1,20 @@
-# CI de www-madygraf. Corre en push y pull_request a main, y a mano (workflow_dispatch).
+# CI de www-madygraf. Corre en push a main y develop, en cualquier pull_request, y a mano (workflow_dispatch).
 # Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
+# Modelo: www-madypack/.github/workflows/ci.yml.
 #
 # Jobs:
 #   ci        ./scripts/ci.sh con dependencias instaladas por hash (pip fijado primero).
 #   auditoria-dependencias  pip-audit informativo (continue-on-error); nada depende de él.
-#   paquete   git archive del commit exacto + VERSION + SHA256, como artefacto.
+#   paquete   scripts/armar-paquete.sh (reproducible: mismo commit, mismo SHA256), como artefacto.
 #   desplegar SOLO en push a main, y SOLO si la variable MADYGRAF_DEPLOY_HABILITADO es 'true'.
 #             Apagado por defecto. Deja la app en 127.0.0.1:8010: NO la expone al público.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
+  # Sin filtro de base: el CI corre también en PRs apilados (base feat/*).
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -80,24 +81,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Armar tar.gz con git archive, VERSION y SHA256
+      - name: Armar el paquete con scripts/armar-paquete.sh (reproducible)
         run: |
           set -euo pipefail
-          commit="$(git rev-parse HEAD)"
-          tmp="$(mktemp -d)"
-          git archive --format=tar HEAD | tar -xf - -C "$tmp"
-          printf '%s\n' "$commit" > "$tmp/VERSION"
-          nombre="madygraf-${commit}.tar.gz"
-          tar -czf "$nombre" -C "$tmp" .
-          sha256sum "$nombre" > "$nombre.sha256"
-          cat "$nombre.sha256"
+          salida="$RUNNER_TEMP/paquete"
+          mkdir -p "$salida"
+          ./scripts/armar-paquete.sh "$salida" "$GITHUB_SHA"
       # actions/upload-artifact v4.6.2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: madygraf-paquete-${{ github.sha }}
           path: |
-            madygraf-*.tar.gz
-            madygraf-*.tar.gz.sha256
+            ${{ runner.temp }}/paquete/madygraf-*.tar.gz
+            ${{ runner.temp }}/paquete/madygraf-*.tar.gz.sha256
           retention-days: 14
           if-no-files-found: error
 

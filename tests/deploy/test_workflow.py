@@ -4,6 +4,7 @@ despliegue apagado por defecto y transporte SSH con la clave validada."""
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -151,10 +152,42 @@ def test_clave_en_archivo_de_modo_600(flujo: dict) -> None:
     assert "umask 077" in run
 
 
-def test_paquete_se_arma_con_version_y_sha256(flujo: dict) -> None:
+def test_paquete_se_arma_con_el_script_reproducible(flujo: dict) -> None:
     run = _run_de(
-        flujo["jobs"]["paquete"], "Armar tar.gz con git archive, VERSION y SHA256"
+        flujo["jobs"]["paquete"], "Armar el paquete con scripts/armar-paquete.sh (reproducible)"
     )
-    assert "printf" in run and '"$tmp/VERSION"' in run
-    assert "sha256sum" in run
-    assert 'nombre="madygraf-${commit}.tar.gz"' in run
+    assert "./scripts/armar-paquete.sh" in run
+    assert '"$GITHUB_SHA"' in run
+    # El armado a mano (tar -czf) no es reproducible: no debe quedar en el workflow.
+    assert "tar -czf" not in WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_ci_corre_en_develop_y_en_cualquier_pull_request(flujo: dict) -> None:
+    disparadores = flujo[True] if True in flujo else flujo["on"]
+    assert disparadores["push"]["branches"] == ["main", "develop"]
+    assert disparadores["pull_request"] is None
+
+
+def test_paquete_del_ci_y_manual_del_mismo_commit_dan_el_mismo_sha256(tmp_path: Path) -> None:
+    """El CI y el armado a mano usan el mismo script: dos corridas sobre el mismo commit dan el mismo SHA256."""
+    clon = tmp_path / "clon"
+    subprocess.run(
+        ["git", "clone", "--quiet", "--no-local", str(RAIZ_REPO), str(clon)], check=True
+    )
+    sumas = []
+    for corrida in ("uno", "dos"):
+        salida = tmp_path / corrida
+        salida.mkdir()
+        resultado = subprocess.run(
+            ["./scripts/armar-paquete.sh", str(salida)],
+            cwd=clon,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        sumas.append(resultado.stdout.split()[0])
+    assert sumas[0] == sumas[1]
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=clon, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    assert (tmp_path / "uno" / f"madygraf-{commit}.tar.gz").is_file()
