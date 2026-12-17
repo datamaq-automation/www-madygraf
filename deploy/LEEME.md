@@ -1,11 +1,11 @@
 # Despliegue automático de www-madygraf: para DevOps
 
-Estado: **preparado en el repo, no aplicado en ningún servidor.** El job `desplegar` de
-`.github/workflows/ci.yml` está **apagado** (solo corre con `MADYGRAF_DEPLOY_HABILITADO=true`).
+Estado: **el sitio está en vivo.** `madygraf.com` responde 200 (comprobado con `scripts/verificar-sitio.sh`
+el 17/12/2026). El job `desplegar` por SSH **fue retirado** de `.github/workflows/ci.yml`. El despliegue por
+botón, `desplegar-produccion.yml`, está **pendiente** de la decisión del dueño sobre el environment y los secretos.
 
-> **Lo que hace el despliegue automático:** deja la app lista y respondiendo en `127.0.0.1:8010`.
-> **NO la expone al público.** `madygraf.com` sigue en **503** hasta que una persona cambie el vhost de
-> Apache a mano (ver la última sección). El despliegue nunca toca el vhost ni recarga Apache.
+> **Lo que hace un despliegue:** deja la app respondiendo en `127.0.0.1:8010`. Ni el despliegue ni este
+> documento tocan el vhost de Apache ni recargan Apache.
 
 Procedimiento de referencia en `docs/DEPLOY.md` (sección 10, pasos manuales). Este LEEME es el
 camino automatizado; no se mezclan los dos (ver la nota al inicio de la sección 10 de DEPLOY.md).
@@ -149,8 +149,10 @@ Ejecutar cada paso con OK del dueño. Nada de esto está hecho todavía.
     ```
     Esperado: el instalador sale con `== despliegue de <commit> OK`. En el servidor:
     `curl -4 -s http://127.0.0.1:8010/salud` debe dar `{"estado":"ok","commit":"<commit>"}`.
-    **Aún no hay público**: `curl -4 -sI https://madygraf.com/` sigue en 503.
-12. **Activar el job** (decisión del dueño, ver preguntas abiertas): en GitHub, variable del repo
+    El público ya responde 200: `curl -4 -sI https://madygraf.com/`.
+12. **Obsoleto (retirado).** El job `desplegar` de los pasos siguientes ya no existe en `ci.yml`. Lo que queda
+    pendiente es la decisión del dueño sobre `desplegar-produccion.yml` (environment y secretos). Historia, sin uso:
+    en GitHub, variable del repo
     `MADYGRAF_DEPLOY_HABILITADO=true` y secretos `MADYGRAF_SSH_KEY`, `MADYGRAF_HOST`, `MADYGRAF_PORT`,
     `MADYGRAF_HOST_KEY` (la línea de `known_hosts` del servidor, fijada; no `StrictHostKeyChecking=no`).
 
@@ -160,8 +162,8 @@ apagar la app: `systemctl stop madygraf-web`. No borrar `/opt/www-madygraf` ni `
 
 ## Cambio de vhost de madygraf.com (paso manual del dueño, al final)
 
-Esto **no** lo hace el despliegue. Es lo que saca el 503 y expone la app al público. Se hace solo cuando el
-dueño lo decide, con las comprobaciones de antes y después.
+Sección histórica: el vhost ya apunta a la app (verificado el 17/12/2026). Cualquier cambio de vhost sigue
+siendo paso manual del dueño, con las comprobaciones de antes y después.
 
 - Procedimiento y respaldo: `docs/DEPLOY.md`, sección 5 (opción B, `ProxyPass` en
   `/opt/apache/conf/vhosts/madygraf.com.conf`). Antes de editar, verificar que ese vhost sí se carga

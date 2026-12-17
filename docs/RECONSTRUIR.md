@@ -80,8 +80,8 @@ SMOKE_SIN_SMTP=1 scripts/smoke.sh http://127.0.0.1:8010                    # sal
 ```
 
 El `commit` de `/salud` tiene que coincidir con el que se anotó en el paso 2.
-Desde afuera, `madygraf.com` sigue en 503 hasta que el vhost de Apache apunte a `8010` (paso manual del dueño,
-`docs/DEPLOY.md` §5). No se considera publicado antes de eso.
+Desde afuera, `madygraf.com` responde 200 (comprobado el 17/12/2026 con `scripts/verificar-sitio.sh`). Cualquier
+cambio de vhost de Apache sigue siendo paso manual del dueño (`docs/DEPLOY.md` §5).
 
 ## 9. Qué falta para una reconstrucción completa
 
