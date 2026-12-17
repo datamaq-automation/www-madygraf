@@ -1,0 +1,7 @@
+# Hallazgos conocidos y aceptados (decisión técnica del 17/12/2026). No reescribimos el historial.
+#
+# tests/test_configuracion.py, commit 3a6b7007a (21/10/2026): el valor de prueba de SMTP_PASSWORD
+# era una cadena de prueba sin relación con ningún secreto real. Ya se cambió en el árbol actual;
+# estas dos entradas solo cubren ese commit antiguo. Formato: commit:archivo:regla:línea.
+3a6b7007a2e331be317cdbd4737658948c9708b2:tests/test_configuracion.py:generic-api-key:9
+3a6b7007a2e331be317cdbd4737658948c9708b2:tests/test_configuracion.py:generic-api-key:11

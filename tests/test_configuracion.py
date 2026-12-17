@@ -6,10 +6,10 @@ from src.infrastructure.config.settings import Settings
 
 
 def test_contrasena_smtp_no_aparece_en_repr(monkeypatch):
-    monkeypatch.setenv("SMTP_PASSWORD", "secreto-falso-123")
+    monkeypatch.setenv("SMTP_PASSWORD", "contrasena-de-prueba")
     settings = Settings.desde_entorno()
-    assert settings.smtp_password == "secreto-falso-123"
-    assert "secreto-falso-123" not in repr(settings)
+    assert settings.smtp_password == "contrasena-de-prueba"
+    assert "contrasena-de-prueba" not in repr(settings)
 
 
 def test_puerto_smtp_invalido_impide_arrancar(monkeypatch):
