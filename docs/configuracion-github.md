@@ -109,6 +109,10 @@ gh secret set PROD_HOST_KEY --env produccion --repo datamaq-automation/www-madyg
 gh variable set PROD_INSTALADOR_SHA256 --env produccion --repo datamaq-automation/www-madygraf
 ```
 
+`PROD_PORT` tiene que ser el mismo puerto SSH que el secreto `PROD_PORT` del environment `produccion` de www-madypack,
+que ya entra desde GitHub Actions. Ese valor es secreto: no se puede leer desde acá, lo sabe el dueño. Para confirmarlo,
+el bloque `revision` del plan de DevOps muestra las reglas del firewall para los puertos 22 y 5749.
+
 `PROD_INSTALADOR_SHA256` es el SHA256 completo del instalador del servidor (64 caracteres), tal como lo informa
 DevOps: `sha256sum /usr/local/sbin/madygraf-install`. `PROD_SSH_KEY` es la llave privada de la cuenta de despliegue
 del servidor. `PROD_HOST_KEY` es la línea de `known_hosts` del servidor, fijada (no `StrictHostKeyChecking=no`).
