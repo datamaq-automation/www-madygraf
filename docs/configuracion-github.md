@@ -113,8 +113,17 @@ gh variable set PROD_INSTALADOR_SHA256 --env produccion --repo datamaq-automatio
 que ya entra desde GitHub Actions. Ese valor es secreto: no se puede leer desde acá, lo sabe el dueño. Para confirmarlo,
 el bloque `revision` del plan de DevOps muestra las reglas del firewall para los puertos 22 y 5749.
 
-`PROD_INSTALADOR_SHA256` es el SHA256 completo del instalador del servidor (64 caracteres), tal como lo informa
-DevOps: `sha256sum /usr/local/sbin/madygraf-install`. `PROD_SSH_KEY` es la llave privada de la cuenta de despliegue
+`PROD_INSTALADOR_SHA256` es el SHA256 completo del instalador del servidor, 64 caracteres. Valor exacto, verificado
+por root en solo lectura el 17/12/2026:
+
+```bash
+gh variable set PROD_INSTALADOR_SHA256 --env produccion --repo datamaq-automation/www-madygraf --body aac00a28dd1c0a2541a0e747f9ee90a9bf56bd0e6322d3bcb1a1d0dfb903e029
+```
+
+Cargarla **después** de que el dueño corra el bloque `instalador` del plan de DevOps, que instala el instalador nuevo.
+Antes de eso, el sha del servidor no coincide y `verificar-instalador.sh` falla cerrado. Para comprobarlo después: `sha256sum /usr/local/sbin/madygraf-install` tiene que dar ese mismo valor.
+
+Estado verificado el 17/12/2026 (solo lectura, por root): el sudoers de `deploy-madygraf` es idéntico al ejemplo del repo y no incluye `--revertir`; el firewall no filtra los puertos 22 ni 5749; el wrapper del servidor coincide con el del repo. `PROD_SSH_KEY` es la llave privada de la cuenta de despliegue
 del servidor. `PROD_HOST_KEY` es la línea de `known_hosts` del servidor, fijada (no `StrictHostKeyChecking=no`).
 
 - **Verificar:** `gh secret list --env produccion --repo datamaq-automation/www-madygraf` muestra los cuatro `PROD_*`
