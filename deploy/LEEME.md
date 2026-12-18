@@ -235,3 +235,60 @@ siendo paso manual del dueño, con las comprobaciones de antes y después.
 4. **Resuelta. Opción (a) de DEPLOY.md** ("sin SSH desde GitHub"): el dueño eligió la opción A. Este despliegue
    por SSH la reemplaza, y DEPLOY.md está actualizado.
 5. **Resuelta provisionalmente. Retención:** `MADY_CONSERVAR=3`, porque el disco está al 83 %.
+
+## Primer despliegue por botón
+
+Modelo: `www-madypack/deploy/LEEME.md`, «Despliegue a producción». Antes de este paso, `docs/configuracion-github.md`
+tiene que estar completo (pasos 1 a 6). Sin el environment `produccion` con revisor, o sin los secretos `PROD_*`, el
+job `desplegar` falla antes de conectarse.
+
+**1. Etiqueta anotada en `main`.** El commit a desplegar tiene que tener una etiqueta anotada `vYYYY.MM.DD` (o `vYYYY.MM.DD-N`
+si el día ya tiene una). Con la fecha de hoy:
+
+```bash
+git fetch origin main && git tag -a "v$(date +%Y.%m.%d)" -m "Release $(date +%Y-%m-%d)" origin/main && git push origin "v$(date +%Y.%m.%d)"
+```
+
+Si la etiqueta ya existe, usar `-N`: `git tag -a "v$(date +%Y.%m.%d)-2" -m "Release $(date +%Y-%m-%d)" origin/main` y
+`git push origin "v$(date +%Y.%m.%d)-2"`. La etiqueta `v2026.12.17` ya está en el commit del release anterior.
+
+**2. Disparar el botón.** Sobre `main`:
+
+```bash
+gh workflow run desplegar-produccion.yml --repo datamaq-automation/www-madygraf --ref main
+```
+
+Las compuertas fallan si la referencia no es `main` o si HEAD no tiene la etiqueta anotada.
+
+**3. Aprobación del dueño.** La corrida queda esperando en el environment `produccion`:
+
+```bash
+RUN="$(gh run list --repo datamaq-automation/www-madygraf --workflow desplegar-produccion.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+gh api repos/datamaq-automation/www-madygraf/actions/runs/$RUN/pending_deployments --jq '.[].environment.name'
+gh api --method POST repos/datamaq-automation/www-madygraf/actions/runs/$RUN/pending_deployments --input - <<JSON
+{"environment_ids": [$(gh api repos/datamaq-automation/www-madygraf/environments/produccion --jq .id)], "state": "approved", "comment": "Aprobado por el dueño"}
+JSON
+```
+
+Sin esta aprobación el job `desplegar` no recibe los secretos ni se conecta.
+
+**4. Verificación posterior.** Cuando la corrida termina en verde, el commit de `/salud` tiene que ser el de la etiqueta:
+
+```bash
+curl -4 -s https://madygraf.com/salud
+curl -4 -sI https://madygraf.com/ | head -1
+scripts/verificar-sitio.sh https://madygraf.com
+```
+
+El primero tiene que dar `"estado":"ok"` y el `commit` del release. El segundo, `HTTP/2 200` o `HTTP/1.1 200`.
+Si el job de despliegue falla después de instalar, su mensaje dice «decidir rollback (madygraf-install --revertir)».
+
+**5. Rollback.** Lo hace DevOps como root, con OK previo del dueño. Vuelve al release de `.anterior` y verifica `/salud`:
+
+```bash
+sudo /usr/local/sbin/madygraf-install --revertir
+curl -4 -s http://127.0.0.1:8010/salud
+```
+
+Después, desde afuera: `curl -4 -sI https://madygraf.com/` tiene que dar 200. Si no responde, el instalador deja el
+release activo como estaba y avisa.
