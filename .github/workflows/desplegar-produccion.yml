@@ -1,0 +1,201 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Despliegue MANUAL a PRODUCCIÓN de madygraf.com. Se dispara solo a mano (Actions → «desplegar a producción» →
+# Run workflow) y solo sobre main, en un commit con etiqueta anotada vYYYY.MM.DD (o vYYYY.MM.DD-N). El environment
+# «produccion» exige la aprobación del dueño antes de que el job de despliegue tenga acceso a los secretos.
+# Modelo: www-madypack/.github/workflows/desplegar-produccion.yml. Ver deploy/LEEME.md, «Primer despliegue por botón».
+name: desplegar a producción
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compuertas:
+    name: solo main, con etiqueta anotada de release y CI verde
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ci_verde: ${{ steps.previo.outputs.ci_verde }}
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Falla si no es main o si HEAD no tiene una etiqueta anotada de release
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "Solo se despliega desde main (ref recibida: $REF)." >&2
+            exit 1
+          fi
+          etiqueta=""
+          for t in $(git tag --points-at HEAD); do
+            if [[ "$t" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?$ ]] \
+               && [ "$(git cat-file -t "refs/tags/$t")" = "tag" ]; then
+              etiqueta="$t"
+            fi
+          done
+          if [ -z "$etiqueta" ]; then
+            echo "HEAD no tiene una etiqueta anotada vYYYY.MM.DD (o vYYYY.MM.DD-N). No se despliega." >&2
+            exit 1
+          fi
+          echo "Release a desplegar: $etiqueta ($(git rev-parse HEAD))"
+      - name: Verificar si hay un CI exitoso del mismo commit
+        id: previo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          verdes="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&status=completed" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length' 2>/dev/null || echo 0)"
+          if [ "$verdes" -gt 0 ]; then ci_verde="true"; else ci_verde="false"; fi
+          echo "ci_verde=$ci_verde" >> "$GITHUB_OUTPUT"
+          echo "CI previo verde para $SHA: $ci_verde"
+
+  # CI completo del commit: solo corre si no hay un run exitoso previo de ci.yml para este SHA.
+  ci:
+    needs: compuertas
+    if: needs.compuertas.outputs.ci_verde != 'true'
+    uses: ./.github/workflows/ci.yml
+
+  paquete:
+    name: paquete del commit exacto
+    needs: [compuertas, ci]
+    if: >-
+      always() && !cancelled() &&
+      needs.compuertas.result == 'success' &&
+      (needs.ci.result == 'success' || needs.ci.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Armar el paquete con scripts/armar-paquete.sh (el mismo que el armado a mano)
+        run: |
+          set -euo pipefail
+          salida="$RUNNER_TEMP/paquete"
+          mkdir -p "$salida"
+          ./scripts/armar-paquete.sh "$salida" "$GITHUB_SHA"
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: madygraf-paquete-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/paquete/madygraf-*.tar.gz
+            ${{ runner.temp }}/paquete/madygraf-*.tar.gz.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  desplegar:
+    name: desplegar a producción
+    needs: [compuertas, paquete]
+    if: >-
+      always() && !cancelled() &&
+      needs.compuertas.result == 'success' &&
+      needs.paquete.result == 'success'
+    # El environment pone al dueño como revisor: no hay acceso a los secretos hasta su aprobación.
+    environment: produccion
+    concurrency:
+      group: deploy-produccion
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v4.2.2 (verificar-instalador.sh lee deploy/instalar.sh del commit)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # actions/download-artifact v4.3.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: madygraf-paquete-${{ github.sha }}
+      # Compuerta: sin la variable o con otro SHA no se envía nada.
+      - name: Verificar que el instalador de producción es el de este commit
+        env:
+          PROD_INSTALADOR_SHA256: ${{ vars.PROD_INSTALADOR_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PROD_INSTALADOR_SHA256" ]; then
+            echo "Falta la variable PROD_INSTALADOR_SHA256 (sha256sum de /usr/local/sbin/madygraf-install). No se despliega." >&2
+            exit 1
+          fi
+          scripts/verificar-instalador.sh --commit "$GITHUB_SHA" --sha256 "$PROD_INSTALADOR_SHA256"
+      # Compuerta: sin los secretos, el job falla antes de tocar la red.
+      - name: Verificar que están los secretos de producción
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_PORT: ${{ secrets.PROD_PORT }}
+          PROD_HOST_KEY: ${{ secrets.PROD_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          for nombre in PROD_SSH_KEY PROD_HOST PROD_PORT PROD_HOST_KEY; do
+            if [ -z "${!nombre}" ]; then
+              echo "Falta el secreto $nombre en el environment produccion. No se despliega." >&2
+              exit 1
+            fi
+          done
+      # Línea base: el sitio tiene que estar sano antes de enviar. Solo lecturas GET.
+      - name: Línea base de producción antes de desplegar
+        run: |
+          set -euo pipefail
+          scripts/verificar-sitio.sh https://madygraf.com
+      # Llave y known_hosts en archivos 600 que se borran al final.
+      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_HOST_KEY: ${{ secrets.PROD_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          (umask 077 && printf '%s\n' "$PROD_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy")
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
+          (umask 077 && printf '%s\n' "$PROD_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts")
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      # Mismo tar de dos archivos que en el CI, por stdin al wrapper forzado.
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_PORT: ${{ secrets.PROD_PORT }}
+        run: |
+          set -euo pipefail
+          tar -cf - "madygraf-${GITHUB_SHA}.tar.gz" \
+              "madygraf-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -p "$PROD_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
+                -o IdentitiesOnly=yes \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+                "deploy-madygraf@$PROD_HOST" "$GITHUB_SHA"
+      # La llave se borra pase lo que pase.
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+      # Verificación posterior: hasta 6 intentos, 10 s de espera. Solo lecturas GET.
+      - name: Verificación posterior en producción
+        run: |
+          set -euo pipefail
+          for intento in 1 2 3 4 5 6; do
+            if scripts/verificar-sitio.sh https://madygraf.com; then
+              echo "Producción verificada tras el despliegue (intento $intento)."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "desplegado; decidir rollback (madygraf-install --revertir)" >&2
+          exit 1
